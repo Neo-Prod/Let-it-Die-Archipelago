@@ -57,7 +57,7 @@ Choose the boss that ends your run:
 - Crowley
 - Taro Gunkanyama
 - TengokuFloor 51
-- Tengokumon Floor 101 - 151 - 201 - 151- 201 - 251 - 301 - 351 - 401 - 451
+- Tengokumon Floor 101 - 151 - 201 - 251 - 301 - 351 - 401 - 451
 
 Checks above your chosen goal's floor are excluded from the run.
 
