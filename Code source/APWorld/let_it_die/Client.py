@@ -27,6 +27,7 @@ from .RuntimeDeathBag import watch_and_rebuild_death_bag
 from .CharacterProgression import CharacterConfig, IncompleteHistory, ReceiptJournal, receipt_identity
 from .CharacterTransport import GAME_SHA, NativeTransport
 from .RuntimeControl import RebuildControl, query_parent_creation_time
+from . import StatGains
 
 
 GAME_NAME = "LET IT DIE"
@@ -195,6 +196,8 @@ def prepare_local_slot(
     # Pair the native output views BEFORE touching the dedicated master copy.
     from .PlayerMasterData import require_player_stats_native, restore_shared_fighter_tables
     native_stats_sha = require_player_stats_native(request.game_root)
+    from .StatGains import from_slot as stat_gains_from_slot, require_native as require_stat_gains_native
+    require_stat_gains_native(request.game_root,stat_gains_from_slot(slot_data))
 
     slot_dir = request.bridge_dir / "slots" / key
     slot_dir.mkdir(parents=True, exist_ok=True)
@@ -231,12 +234,12 @@ def prepare_local_slot(
             starting_skill_slots=settings.skill_slots,
             starting_death_bag=settings.death_bag,
             starting_rage_gauge=settings.rage_gauge,
-            hp_increase=int(slot_data.get("progressive_hp_increase", 200)),
-            stm_increase=int(slot_data.get("progressive_stm_increase", 5)),
-            str_increase=int(slot_data.get("progressive_str_increase", 6)),
-            dex_increase=int(slot_data.get("progressive_dex_increase", 6)),
-            vit_increase=int(slot_data.get("progressive_vit_increase", 3)),
-            luk_increase=int(slot_data.get("progressive_luck_increase", 2)),
+            hp_increase=0,
+            stm_increase=0,
+            str_increase=0,
+            dex_increase=0,
+            vit_increase=0,
+            luk_increase=0,
             skill_slots_increase=int(slot_data.get("progressive_skill_slots_increase", 1)),
             death_bag_increase=int(slot_data.get("progressive_death_bag_increase", 1)),
             rage_gauge_increase=int(slot_data.get("progressive_rage_gauge_increase", 1)),
@@ -585,6 +588,7 @@ class LetItDieContext(CommonContext):
                 # compiled into the native mod anymore.
                 starting_fighter_grade=int(slot_data["starting_fighter_grade"]),
                 player_only_stats=1,
+                **StatGains.result_fields(slot_data),
                 starting_hp=int(slot_data["starting_hp"]),
                 starting_stm=int(slot_data["starting_stm"]),
                 starting_str=int(slot_data["starting_str"]),
@@ -595,12 +599,6 @@ class LetItDieContext(CommonContext):
                 starting_death_bag=int(slot_data["starting_death_bag"]),
                 starting_rage_gauge=int(slot_data["starting_rage_gauge"]),
 
-                progressive_hp_increase=int(slot_data["progressive_hp_increase"]),
-                progressive_stm_increase=int(slot_data["progressive_stm_increase"]),
-                progressive_str_increase=int(slot_data["progressive_str_increase"]),
-                progressive_dex_increase=int(slot_data["progressive_dex_increase"]),
-                progressive_vit_increase=int(slot_data["progressive_vit_increase"]),
-                progressive_luck_increase=int(slot_data["progressive_luck_increase"]),
                 progressive_death_bag_increase=int(slot_data["progressive_death_bag_increase"]),
                 progressive_skill_slots_increase=int(slot_data["progressive_skill_slots_increase"]),
                 progressive_rage_gauge_increase=int(slot_data["progressive_rage_gauge_increase"]),

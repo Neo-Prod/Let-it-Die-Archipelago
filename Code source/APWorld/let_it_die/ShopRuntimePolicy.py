@@ -5,6 +5,7 @@ and complete validated check configuration; native polling is background only.
 """
 import hashlib,struct
 from pathlib import Path
+from .Hazama import core_goal
 from .CheckWire import Context,integer
 from .CheckInbox import atomic
 from . import ShopMomokaCatalogue as Momoka,ShopTowerCatalogue as Tower
@@ -21,7 +22,7 @@ def checksum(raw):
 
 def encode(context,config):
     if type(context) is not Context:raise ValueError('shop policy Context')
-    context.validate();goal=integer(config.goal,10,40)
+    context.validate();goal=core_goal(config.goal)
     if goal%10:raise ValueError('shop policy goal')
     enabled=bool(config.shop_offers or config.tower_offers)
     if enabled and (config.shop_offers!=Momoka.offers(goal) or config.tower_offers!=Tower.offers(goal)):

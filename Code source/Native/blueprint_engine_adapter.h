@@ -21,11 +21,11 @@ static int lid_blueprint_engine_guard(void* context){
     if(!engine||engine->verified_build!=1||!engine->exe||!engine->reserved||!engine->readable||!engine->executable||
        engine->reserved(engine->owner)!=1)return 0;
     repo=engine->exe+0x27e8010;
-    if(!engine->readable(engine->exe+0x12fbbe0,18)||!engine->executable(engine->exe+0x12fbbe0)||
-       !lid_wire_equal(engine->exe+0x12fbbe0,prefix,18)||!engine->readable(repo,0x60)||
-       (const void*)(size_t)lid_wire_r64(repo)!=engine->exe+0x216bd40||
-       !engine->readable(engine->exe+0x216bd40,8)||
-       (const void*)(size_t)lid_wire_r64(engine->exe+0x216bd40)!=engine->exe+0x12fab00)return 0;
+    if(!engine->readable(engine->exe+0x12fc120,18)||!engine->executable(engine->exe+0x12fc120)||
+       !lid_wire_equal(engine->exe+0x12fc120,prefix,18)||!engine->readable(repo,0x60)||
+       (const void*)(size_t)lid_wire_r64(repo)!=engine->exe+0x216acd0||
+       !engine->readable(engine->exe+0x216acd0,8)||
+       (const void*)(size_t)lid_wire_r64(engine->exe+0x216acd0)!=engine->exe+0x12faf70)return 0;
     return 1;
 }
 static int lid_blueprint_engine_read(void* context,LidBlueprintNativeSnapshot* out){
@@ -33,7 +33,7 @@ static int lid_blueprint_engine_read(void* context,LidBlueprintNativeSnapshot* o
     if(out){out->valid=0;out->count=out->known=0;}
     if(!out||!lid_blueprint_engine_guard(engine))return 0;
     return lid_blueprint_native_read(out,&engine->names,engine->exe+0x27e8010,
-        engine->exe+0x216bd40,engine->exe+0x216bce0,engine->readable);
+        engine->exe+0x216acd0,engine->exe+0x216ac70,engine->readable);
 }
 static int lid_blueprint_engine_apply_with(void* context,const LidBlueprintNativeRecord* desired,
                                           LidBlueprintEngineUpsert upsert){
@@ -57,7 +57,7 @@ static int lid_blueprint_engine_apply_with(void* context,const LidBlueprintNativ
 static int lid_blueprint_engine_upsert(void* context,const LidBlueprintNativeRecord* desired){
     LidBlueprintEngineAdapter* engine=context;
     if(!engine||!engine->exe)return 0;
-    return lid_blueprint_engine_apply_with(engine,desired,(LidBlueprintEngineUpsert)(engine->exe+0x12fbbe0));
+    return lid_blueprint_engine_apply_with(engine,desired,(LidBlueprintEngineUpsert)(engine->exe+0x12fc120));
 }
 static int lid_blueprint_engine_ops(LidBlueprintEngineAdapter* engine,LidBlueprintCommitOps* out){
     if(!out||!lid_blueprint_engine_guard(engine))return 0;

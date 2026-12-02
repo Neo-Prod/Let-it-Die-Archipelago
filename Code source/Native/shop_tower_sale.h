@@ -97,8 +97,8 @@ static int lid_tsa_validate(LidTowerSale*s,unsigned offer){
         }
         if(matches!=1){r299_note(15,33,matches);goto clean;}
         uintptr_t repository=s->product_get(d->product),vt,target;
-        if(repository!=s->floor->image+0xf8ac87c||!m195_read(&s->memory,repository,0,&vt,8)||vt!=s->floor->image+0x21470f0||
-           !m195_read(&s->memory,vt,0x10,&target,8)||target!=s->floor->image+0x123f050||
+        if(repository!=s->floor->image+0xf8ac87c||!m195_read(&s->memory,repository,0,&vt,8)||vt!=s->floor->image+0x2145ee0||
+           !m195_read(&s->memory,vt,0x10,&target,8)||target!=s->floor->image+0x123f4a0||
            s->items_get(repository,&s->items,0,0)!=&s->items||!lid_tsa_array(&s->items)){r299_note(15,34,offer);goto clean;}
         matches=0;
         for(int i=0;i<s->items.count;i++){
@@ -111,7 +111,7 @@ static int lid_tsa_validate(LidTowerSale*s,unsigned offer){
         __builtin_memcpy(&item_vt,s->item,8);
         const unsigned offsets[5]={0x58,0x60,0x68,0x70,0x78};
         for(unsigned i=0;i<5;i++)__builtin_memcpy(&fields[i],s->item+offsets[i],4);
-        if(item_vt!=s->floor->image+0x2111280){r299_note(15,38,offer);goto clean;}
+        if(item_vt!=s->floor->image+0x2110570){r299_note(15,38,offer);goto clean;}
         if(s->item[0xe8]!=1){r299_note(15,39,s->item[0xe8]);goto clean;}
         if(!lid_tuc_literal(&s->memory,(uintptr_t)s->item+8,d->item)){r299_note(15,40,offer);goto clean;}
         if(fields[0]!=(int32_t)d->kc){r299_note(15,41,(unsigned)fields[0]);goto clean;}

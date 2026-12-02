@@ -2,7 +2,20 @@
 
 from dataclasses import dataclass
 
-from Options import Choice, DefaultOnToggle, PerGameCommonOptions, Range, Toggle
+from Options import Choice, DefaultOnToggle, PerGameCommonOptions, Range, Toggle, OptionDict
+from .StatGains import DEFAULTS as STAT_GAIN_DEFAULTS, normalize as normalize_stat_gains
+
+
+class ProgressiveStatGains(OptionDict):
+    """Direct gains for hp/stm/str/dex/vit/luck, nine values per stat.
+    Receipt bands:1-4,5-9,10-14,15-19,20-24,25-29,30-34,35-39,40-44.
+    Decimal gains round to nearest integer, ties up. All six rows are required.
+    """
+    display_name = "Progressive Stat Gains"
+    default = STAT_GAIN_DEFAULTS
+
+    def __init__(self,value):
+        super().__init__(normalize_stat_gains(value))
 
 
 class StartingFighterClass(Choice):
@@ -201,58 +214,16 @@ class ProgressiveRageGaugeQuantity(Range):
 # Progressive stat gains
 # ---------------------------------------------------------------------------
 
-class ProgressiveHPIncrease(Range):
-    """HP gained for each Progressive HP item."""
-
-    display_name = "Progressive HP Increase"
-    range_start = 0
-    range_end = 100000
-    default = 300
 
 
-class ProgressiveSTMIncrease(Range):
-    """STM gained for each Progressive STM item."""
-
-    display_name = "Progressive STM Increase"
-    range_start = 0
-    range_end = 10000
-    default = 5
 
 
-class ProgressiveSTRIncrease(Range):
-    """STR gained for each Progressive STR item."""
-
-    display_name = "Progressive STR Increase"
-    range_start = 0
-    range_end = 10000
-    default = 6
 
 
-class ProgressiveDEXIncrease(Range):
-    """DEX gained for each Progressive DEX item."""
-
-    display_name = "Progressive DEX Increase"
-    range_start = 0
-    range_end = 10000
-    default = 6
 
 
-class ProgressiveVITIncrease(Range):
-    """VIT gained for each Progressive VIT item."""
-
-    display_name = "Progressive VIT Increase"
-    range_start = 0
-    range_end = 10000
-    default = 3
 
 
-class ProgressiveLuckIncrease(Range):
-    """Luck gained for each Progressive Luck item."""
-
-    display_name = "Progressive Luck Increase"
-    range_start = 0
-    range_end = 10000
-    default = 2
 
 
 class ProgressiveDeathBagIncrease(Range):
@@ -357,12 +328,21 @@ class EquipmentUpgradeSteps(Range):
 
 
 class Goal(Choice):
-    """Final boss. Checks above this boss's floor are excluded."""
+    """Final boss, floor51, or a Tengoku arrival goal101..451 in steps of50."""
     display_name = "Goal"
     option_max_sharp = 10
     option_jackson = 20
     option_crowley = 30
     option_taro_gunkanyama = 40
+    option_floor_51 = 51
+    option_floor_101 = 101
+    option_floor_151 = 151
+    option_floor_201 = 201
+    option_floor_251 = 251
+    option_floor_301 = 301
+    option_floor_351 = 351
+    option_floor_401 = 401
+    option_floor_451 = 451
     default = 40
 
 
@@ -492,7 +472,7 @@ class RareMaterialChecks(Range):
 
 class FactionMetalChecks(Range):
     """Checks per faction metal type and rank available before the selected goal.
-    Faction metal ranks are capped at four stars. Zero disables these checks.
+    Faction metals reach Purple5 at51, Orange6 at101 and Platinum7 at151+. Zero disables these checks.
     """
     display_name = "Faction Metal Checks Per Type And Rank"
     range_start = 0
@@ -551,20 +531,48 @@ class MasteryIncludeFists(DefaultOnToggle):
     """Include fist mastery checks when MasterySanity is enabled. Fists also cap at level20."""
     display_name = "Include Fist Mastery"
 
+class TengokuHaterChecks(Range):
+    """Number of repeatable Hater checks in floors41-50; for goals floor51 and above."""
+    display_name = "41-50 Hater Checks"
+    range_start = 0
+    range_end = 10000
+    default = 100
+
+class TengokuHaterCheckChance(Range):
+    """Percent chance per observed Hater death in floors41+ to award a check."""
+    display_name = "41+ Hater Check Chance"
+    range_start = 1
+    range_end = 100
+    default = 25
+
+class TengokuHaterPity(Toggle):
+    """Guarantee a41+ Hater check (independent streak per band) after ceil(100/chance) kills; reset on success."""
+    display_name = "41+ Hater Pity"
+
+class TengokumonHaterChecks(Range):
+    """Hater checks in EACH50-floor Tengoku band before the goal. Uses41+Hater chance/pity."""
+    display_name='Tengokumon Hater Checks Per Fifty Floors'
+    range_start=0
+    range_end=1000
+    default=100
+
+class TengokumonRedChestChecks(RedChestChecks):
+    """Red chest checks in EACH50-floor Tengoku band before the goal."""
+    display_name='Tengokumon Red Chest Checks Per Fifty Floors'
+
+class TengokumonSilverChestChecks(SilverChestChecks):
+    """Silver chest checks in EACH50-floor Tengoku band before the goal."""
+    display_name='Tengokumon Silver Chest Checks Per Fifty Floors'
+
+class TengokumonGoldChestChecks(GoldChestChecks):
+    """Gold chest checks in EACH50-floor Tengoku band before the goal."""
+    display_name='Tengokumon Gold Chest Checks Per Fifty Floors'
+
 @dataclass
 class LetItDieOptions(PerGameCommonOptions):
-    mastery_xp_multiplier: MasteryXPMultiplier
-    mastery_sanity: MasterySanity
-    mastery_checks: MasteryChecks
-    mastery_include_fists: MasteryIncludeFists
-    progressive_floor: ProgressiveFloor
-    progressive_floor_quantity: ProgressiveFloorQuantity
-    shop_sanity: ShopSanity
-    """All player-configurable LET IT DIE options."""
-
+    """Player-configurable options in the approved 50WOLF order."""
     starting_fighter_class: StartingFighterClass
     starting_fighter_grade: StartingFighterGrade
-
     starting_hp: StartingHP
     starting_stm: StartingSTM
     starting_str: StartingSTR
@@ -574,7 +582,6 @@ class LetItDieOptions(PerGameCommonOptions):
     starting_skill_slots: StartingSkillSlots
     starting_death_bag: StartingDeathBag
     starting_rage_gauge: StartingRageGauge
-
     progressive_hp_quantity: ProgressiveHPQuantity
     progressive_stm_quantity: ProgressiveSTMQuantity
     progressive_str_quantity: ProgressiveSTRQuantity
@@ -584,24 +591,16 @@ class LetItDieOptions(PerGameCommonOptions):
     progressive_death_bag_quantity: ProgressiveDeathBagQuantity
     progressive_skill_slots_quantity: ProgressiveSkillSlotsQuantity
     progressive_rage_gauge_quantity: ProgressiveRageGaugeQuantity
-
-    progressive_hp_increase: ProgressiveHPIncrease
-    progressive_stm_increase: ProgressiveSTMIncrease
-    progressive_str_increase: ProgressiveSTRIncrease
-    progressive_dex_increase: ProgressiveDEXIncrease
-    progressive_vit_increase: ProgressiveVITIncrease
-    progressive_luck_increase: ProgressiveLuckIncrease
+    progressive_stat_gains: ProgressiveStatGains
     progressive_death_bag_increase: ProgressiveDeathBagIncrease
     progressive_skill_slots_increase: ProgressiveSkillSlotsIncrease
     progressive_rage_gauge_increase: ProgressiveRageGaugeIncrease
-
     screamer_check_chance: ScreamerCheckChance
     screamer_pity: ScreamerPity
     minimum_screamer_checks_per_band: MinimumScreamerChecksPerBand
     kill_coins_2000_percentage: KillCoins2000Percentage
     kill_coins_10000_percentage: KillCoins10000Percentage
     kill_coins_50000_percentage: KillCoins50000Percentage
-
     enable_dod_arms: EnableDODArms
     enable_war_ensemble: EnableWarEnsemble
     enable_candle_wolf: EnableCandleWolf
@@ -610,6 +609,8 @@ class LetItDieOptions(PerGameCommonOptions):
     equipment_upgrade_steps: EquipmentUpgradeSteps
     group_armor_sets: GroupArmorSets
     goal: Goal
+    progressive_floor: ProgressiveFloor
+    progressive_floor_quantity: ProgressiveFloorQuantity
     scratch_checks: ScratchChecks
     hovering_checks: HoveringChecks
     bullet_checks: BulletChecks
@@ -622,3 +623,26 @@ class LetItDieOptions(PerGameCommonOptions):
     material_checks: MaterialChecks
     rare_material_checks: RareMaterialChecks
     faction_metal_checks: FactionMetalChecks
+    shop_sanity: ShopSanity
+    mastery_xp_multiplier: MasteryXPMultiplier
+    mastery_sanity: MasterySanity
+    mastery_checks: MasteryChecks
+    mastery_include_fists: MasteryIncludeFists
+    tengoku_hater_checks: TengokuHaterChecks
+    tengoku_hater_check_chance: TengokuHaterCheckChance
+    tengoku_hater_pity: TengokuHaterPity
+    tengokumon_hater_checks: TengokumonHaterChecks
+    tengokumon_red_chest_checks: TengokumonRedChestChecks
+    tengokumon_silver_chest_checks: TengokumonSilverChestChecks
+    tengokumon_gold_chest_checks: TengokumonGoldChestChecks
+
+
+# The embedded user YAML is the canonical default values and output order.
+# Only this world's option subclasses are changed; shared common AP classes stay intact.
+from copy import deepcopy as _copy_default
+from .YamlTemplate import option_defaults as _yaml_defaults
+_reference_defaults = _yaml_defaults()
+for _name, _kind in LetItDieOptions.__annotations__.items():
+    _kind.default = _copy_default(_kind.from_any(_reference_defaults[_name]).value)
+YAML_OPTION_ORDER = tuple(_reference_defaults)
+del _name, _kind, _reference_defaults

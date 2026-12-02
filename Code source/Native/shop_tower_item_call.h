@@ -9,13 +9,13 @@ typedef struct LidTowerItemCall {
     LidTowerFloor*floor;LidTCOps ops;uintptr_t wrapper,relay,destination;
     unsigned state,touched,protection_saved,protection_dirty,protection;uint8_t patched[5];
 } LidTowerItemCall;
-static const uint8_t lid_tic_native[10]={0xe8,0x93,0xe0,0x17,0x00,0x90,0x8b,0x45,0x80,0x85};
+static const uint8_t lid_tic_native[10]={0xe8,0xd3,0xd2,0x17,0x00,0x90,0x8b,0x45,0x80,0x85};
 static int lid_tic_current(LidTowerItemCall*c){
     return c&&c->floor&&c->floor->prepared&&c->floor->ops.thread(c->floor->ops.context)==c->floor->owner&&
         c->ops.quiet(c->ops.context)==1;
 }
 static int lid_tic_match(const LidTowerItemCall*c,int patched){
-    uint8_t actual[10];if(!c||!c->floor||!lid_tf_read(c->floor,c->floor->image,0x115e188,actual,10))return 0;
+    uint8_t actual[10];if(!c||!c->floor||!lid_tf_read(c->floor,c->floor->image,0x115f6b8,actual,10))return 0;
     for(unsigned i=0;i<10;i++)if(actual[i]!=(patched&&i<5?c->patched[i]:lid_tic_native[i]))return 0;
     return 1;
 }
@@ -32,20 +32,20 @@ static int lid_tic_target(const LidTowerItemCall*c){
    UObjects, allocations, native query, file/lock or callback publication. */
 static int lid_tic_owned(const LidTowerItemCall*c,uintptr_t caller){
     return c&&__atomic_load_n(&c->state,__ATOMIC_ACQUIRE)==LID_TIC_INSTALLED&&
-        caller==c->floor->image+0x115e18d&&!c->protection_dirty&&c->touched&&lid_tic_target(c)&&lid_tic_match(c,1);
+        caller==c->floor->image+0x115f6bd&&!c->protection_dirty&&c->touched&&lid_tic_target(c)&&lid_tic_match(c,1);
 }
 static int lid_tic_prepare(LidTowerItemCall*c,LidTowerFloor*floor,uintptr_t wrapper,const LidTCOps*ops){
-    if(!c||c->state||!floor||!floor->prepared||!wrapper||wrapper==floor->image+0x12dc220||
+    if(!c||c->state||!floor||!floor->prepared||!wrapper||wrapper==floor->image+0x12dc990||
        !ops||!ops->quiet||!ops->unlocked||!ops->ready||!ops->resident_executable||
        !ops->allocate_near||!ops->private_rw||!ops->protect||!ops->flush)return 0;
     c->floor=floor;c->ops=*ops;c->wrapper=wrapper;
     if(floor->ops.thread(floor->ops.context)!=floor->owner||ops->unlocked(ops->context)!=1||
        ops->resident_executable(ops->context,wrapper)!=1||!lid_tic_match(c,0))goto fail;
-    if(lid_tc_relative(floor->image+0x115e188,wrapper,c->patched))c->destination=wrapper;
+    if(lid_tc_relative(floor->image+0x115f6b8,wrapper,c->patched))c->destination=wrapper;
     else{
-        c->relay=(uintptr_t)ops->allocate_near(ops->context,floor->image+0x115e188,14);
+        c->relay=(uintptr_t)ops->allocate_near(ops->context,floor->image+0x115f6b8,14);
         if(!c->relay||c->relay>UINTPTR_MAX-14||ops->private_rw(ops->context,c->relay,14)!=1||
-           !lid_tc_relative(floor->image+0x115e188,c->relay,c->patched))goto fail;
+           !lid_tc_relative(floor->image+0x115f6b8,c->relay,c->patched))goto fail;
         uint8_t code[14]={0xff,0x25,0,0,0,0};unsigned old=0;
         for(unsigned i=0;i<8;i++)code[i+6]=(uint8_t)((uint64_t)wrapper>>(8*i));
         for(unsigned i=0;i<14;i++)((uint8_t*)c->relay)[i]=code[i];
@@ -57,7 +57,7 @@ static int lid_tic_prepare(LidTowerItemCall*c,LidTowerFloor*floor,uintptr_t wrap
 fail:__atomic_store_n(&c->state,LID_TIC_FAILED,__ATOMIC_RELEASE);return 0;
 }
 static int lid_tic_write(LidTowerItemCall*c,const uint8_t bytes[5]){
-    unsigned old=0,ignored=0;uintptr_t at=c->floor->image+0x115e188;
+    unsigned old=0,ignored=0;uintptr_t at=c->floor->image+0x115f6b8;
     if(!lid_tic_current(c)||c->ops.protect(c->ops.context,at,5,0x40,&old)!=1)return 0;
     if(!c->protection_saved){c->protection=old;c->protection_saved=1;}
     c->protection_dirty=1;
@@ -72,7 +72,7 @@ static int lid_tic_revert(LidTowerItemCall*c){
     int ok=0;unsigned ignored=0;
     if(!c->touched&&!c->protection_dirty){ok=1;goto done;}
     if(lid_tic_match(c,0)){
-        if(c->protection_dirty&&c->ops.protect(c->ops.context,c->floor->image+0x115e188,5,c->protection,&ignored)!=1)goto done;
+        if(c->protection_dirty&&c->ops.protect(c->ops.context,c->floor->image+0x115f6b8,5,c->protection,&ignored)!=1)goto done;
         c->protection_dirty=0;c->touched=0;ok=1;goto done;
     }
     if(!lid_tic_match(c,1))goto done; /* never overwrite a foreign owner */

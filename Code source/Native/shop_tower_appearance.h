@@ -11,13 +11,13 @@ typedef struct LidTowerAppearance {
     /*0 empty,1 native ABI prepared,2 actual table values verified,-1 stopped*/
 } LidTowerAppearance;
 static int lid_tap_prepare(LidTowerAppearance*h,const LidTowerAPImageOps*ops,const LidShopRuntimeCatalogue*c,uint64_t image,int verified){
-    static const uint32_t rvas[2]={0x12ccbd0,0x12506c0};
+    static const uint32_t rvas[2]={0x12cd290,0x1250ad0};
     static const uint8_t profiles[2][24]={
         {0x40,0x53,0x48,0x83,0xec,0x60,0x48,0xc7,0x44,0x24,0x20,0xfe,0xff,0xff,0xff,0x48,0x8b,0xda,0x4c,0x8b,0xc1,0x48,0x8d,0x54},
         {0x40,0x53,0x48,0x81,0xec,0x80,0,0,0,0x4d,0x8b,0xc8,0x4c,0x8b,0xc2,0x48,0x8b,0xd1,0x48,0x8d,0x4c,0x24,0x20,0xe8}};
     if(!h||h->phase||!ops||!ops->memory||!ops->thread||!ops->live||!ops->unlocked||!ops->owner||verified!=1||
        !c||!__atomic_load_n(&c->initialized,__ATOMIC_ACQUIRE)||c->ui!=ops->owner||
-       c->goal<10||c->goal>40||c->goal%10||!image||image>UINT64_MAX-0x12ccbe8||
+       c->goal<10||c->goal>40||c->goal%10||!image||image>UINT64_MAX-0x12cd2a8||
        ops->thread(ops->context)!=ops->owner||ops->live(ops->context)!=1||ops->unlocked(ops->context)!=1)return 0;
     uint8_t bytes[24];
     for(unsigned i=0;i<2;i++){
@@ -53,7 +53,7 @@ static int lid_tap_check(LidTowerAppearance*h){
     __try{
         int64_t minutes=0;
         s->stage=10;
-        s->timer_present=((LidTowerConstRead)(uintptr_t)(h->image+0x12ccbd0))((const uint16_t*)L"SHOP_APPEARANCE_TIME",&minutes);
+        s->timer_present=((LidTowerConstRead)(uintptr_t)(h->image+0x12cd290))((const uint16_t*)L"SHOP_APPEARANCE_TIME",&minutes);
         s->minutes=minutes;
         s->stage=11;if(!s->timer_present)goto end;
         s->stage=12;if(minutes!=1)goto end;
@@ -64,7 +64,7 @@ static int lid_tap_check(LidTowerAppearance*h){
             if(duplicate)continue;if(rooms==7){result=-1;goto end;}
             uint16_t floor[32],area[32];if(!lid_tap_room(d->room,floor,area)){result=-1;goto end;}
             s->stage=20;s->room=i;
-            int32_t rate=((LidTowerAppearanceRead)(uintptr_t)(h->image+0x12506c0))((const uint16_t*)L"4HMA",floor,area);
+            int32_t rate=((LidTowerAppearanceRead)(uintptr_t)(h->image+0x1250ad0))((const uint16_t*)L"4HMA",floor,area);
             s->rate=rate;s->stage=21;
             if(rate< -1||rate>100){result=-1;goto end;}s->stage=22;if(rate!=100)goto end;
             seen[rooms++]=d->room;

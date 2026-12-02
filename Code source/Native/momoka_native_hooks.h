@@ -41,12 +41,12 @@ static void lid_mh_jump(unsigned char*out,uintptr_t wrapper){
    retain any allocations: this one-shot set is refused, never reused blindly. */
 static int lid_momoka_hooks_prepare(LidMomokaHooks*h,uintptr_t base,int exact_sha,
     uintptr_t handler,uintptr_t grant,uintptr_t debit,const LidMomokaHookOps*ops){
-    static const unsigned offsets[2]={0x1157413,0x1157456},targets[2]={0x134b210,0x1332ef0};
-    static const unsigned char expected[2][5]={{0xe8,0xf8,0x3d,0x1f,0},{0xe8,0x95,0xba,0x1d,0}};
+    static const unsigned offsets[2]={0x1158943,0x1158986},targets[2]={0x134b570,0x1332c00};
+    static const unsigned char expected[2][5]={{0xe8,0x28,0x2c,0x1f,0x00},{0xe8,0x75,0xa2,0x1d,0x00}};
     uintptr_t current;unsigned char bytes[5];unsigned old;
-    if(!h||h->state||h->base||!base||base>UINTPTR_MAX-0x2112e38||exact_sha!=1||!handler||!grant||!debit||
+    if(!h||h->state||h->base||!base||base>UINTPTR_MAX-0x2112158||exact_sha!=1||!handler||!grant||!debit||
        !ops||!ops->read||!ops->quiescent||!ops->near_alloc||!ops->protect||!ops->flush||!ops->executable)return 0;
-    h->base=base;h->ops=*ops;h->slot=base+0x2112e30;h->handler_original=base+0x1156d30;h->handler_wrapper=handler;
+    h->base=base;h->ops=*ops;h->slot=base+0x2112150;h->handler_original=base+0x1158260;h->handler_wrapper=handler;
     if((h->slot&7)||!lid_mh_read(h,h->slot,&current,8)||current!=h->handler_original||
        !ops->executable(ops->context,handler)||!ops->executable(ops->context,grant)||!ops->executable(ops->context,debit))goto fail;
     for(unsigned i=0;i<2;i++){

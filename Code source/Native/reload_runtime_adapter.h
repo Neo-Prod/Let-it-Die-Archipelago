@@ -99,15 +99,15 @@ static int progress_reload_idle_valid(void){
     LidReloadRuntime*r=&g_reload_runtime;BYTE*exe=r->exe;
     return r->idle_held&&progress_reload_thread(0)==r->writer&&
         readable_range(exe+0xf8a5390,0x78)&&readable_range(exe+0xf8a5490,0x78)&&
-        lid_reload_request_pointer(exe+0xf8a5390,0)==exe+0x212e0e8&&
-        lid_reload_request_pointer(exe+0xf8a5490,0)==exe+0x212e0e8&&
+        lid_reload_request_pointer(exe+0xf8a5390,0)==exe+0x212d468&&
+        lid_reload_request_pointer(exe+0xf8a5490,0)==exe+0x212d468&&
         !lid_reload_request_pointer(exe+0xf8a5390,0x40)&&!lid_reload_request_pointer(exe+0xf8a5490,0x40);
 }
 static int progress_reload_idle_begin(void){
     LidReloadRuntime*r=&g_reload_runtime;BYTE*exe=r->exe;
     if(r->idle_held||progress_reload_thread(0)!=r->writer||!readable_range(exe+0xf8a5390,0x78)||
-       !readable_range(exe+0xf8a5490,0x78)||lid_reload_request_pointer(exe+0xf8a5390,0)!=exe+0x212e0e8||
-       lid_reload_request_pointer(exe+0xf8a5490,0)!=exe+0x212e0e8)return 0;
+       !readable_range(exe+0xf8a5490,0x78)||lid_reload_request_pointer(exe+0xf8a5390,0)!=exe+0x212d468||
+       lid_reload_request_pointer(exe+0xf8a5490,0)!=exe+0x212d468)return 0;
     if(!g_progress_gate_ops.try_enter(exe+0xf8a53a8))return 0;
     if(!g_progress_gate_ops.try_enter(exe+0xf8a54a8)){g_progress_gate_ops.leave(exe+0xf8a53a8);return 0;}
     r->idle_held=1;
@@ -140,8 +140,8 @@ static int progress_reload_json_window(void*unused){
         return LID_RELOAD_GATE_VIEW(&current,0)&&lid_progress_gate_same_view(&current,&g_progress_apply_lease.view);
     }
     return p==LID_RR_LOADING&&tid==r->request_thread&&r->boundary.stage==LID_BOUNDARY_BUSY&&
-        !r->idle_held&&!r->request_lease.held&&readable_range(r->exe+0xf8a4ed8,8)&&
-        lid_reload_request_pointer(r->exe+0xf8a4ed8,0)==r->handler;
+        !r->idle_held&&!r->request_lease.held&&readable_range(r->exe+0xf8a4ed0,8)&&
+        lid_reload_request_pointer(r->exe+0xf8a4ed0,0)==r->handler;
 }
 static void*progress_reload_json_allocate(void*c,size_t n){(void)c;return g_tbb_malloc(n);}
 static void progress_reload_json_release(void*c,void*p){(void)c;if(p)g_tbb_free(p);}
@@ -157,9 +157,9 @@ static int progress_reload_bind_json(BYTE*exe){
 }
 static int progress_reload_request_identity(const LidBoundaryArgs*a,void*caller){
     LidReloadRuntime*r=&g_reload_runtime;void*handler;
-    if(!a||caller!=r->exe+0x115d0e9||!readable_range(r->exe+0xf8a4ed8,8))return 0;
-    handler=lid_reload_request_pointer(r->exe+0xf8a4ed8,0);
-    return handler&&readable_range(handler,0x418)&&lid_reload_request_pointer(handler,0)==r->exe+0x2111880&&
+    if(!a||caller!=r->exe+0x115e619||!readable_range(r->exe+0xf8a4ed0,8))return 0;
+    handler=lid_reload_request_pointer(r->exe+0xf8a4ed0,0);
+    return handler&&readable_range(handler,0x418)&&lid_reload_request_pointer(handler,0)==r->exe+0x2110ba0&&
         (BYTE*)handler+0x410==(BYTE*)a->self;
 }
 static int progress_reload_validate(void*c,const LidBoundaryArgs*a){
@@ -175,8 +175,8 @@ static int progress_reload_reserve(void*c){
     char line[192];size_t n=0;int status;unsigned attempts=0;unsigned long long start=0,now=0;
     const char*reason=0;(void)c;
     view.generation=progress_native_game(r->exe);view.request_runner=r->exe+0xf8a5390;view.save_runner=r->exe+0xf8a5490;
-    view.runner_vtable=r->exe+0x212e0e8;view.handler=r->handler;view.handler_vtable=r->exe+0x2111880;
-    view.core_self=r->args.self;view.current_request_global=(void**)(r->exe+0xf8a4ed8);view.writer_thread=r->writer;
+    view.runner_vtable=r->exe+0x212d468;view.handler=r->handler;view.handler_vtable=r->exe+0x2110ba0;
+    view.core_self=r->args.self;view.current_request_global=(void**)(r->exe+0xf8a4ed0);view.writer_thread=r->writer;
     view.ownership_verified=g_progress_runtime_mutex.owned&&!g_progress_runtime_mutex.poisoned&&g_progress_runtime_mutex.owner_thread==r->writer;
     view.callsite_verified=progress_reload_request_identity(&r->args,r->caller);
     view.transaction_active=g_progress_host.active||g_progress_host.poisoned||!g_progress_host.grant_published||
@@ -428,7 +428,7 @@ static unsigned char progress_reload_core_dispatch(const LidBoundaryArgs*a,void*
     if(p!=LID_RR_ARMED)return 0;
     expected=LID_RR_ARMED;
     if(!__atomic_compare_exchange_n(&r->phase,&expected,LID_RR_LOADING,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 0;
-    r->args=*a;r->caller=caller;r->handler=lid_reload_request_pointer(r->exe+0xf8a4ed8,0);
+    r->args=*a;r->caller=caller;r->handler=lid_reload_request_pointer(r->exe+0xf8a4ed0,0);
     r->request=(unsigned long long)(uintptr_t)r->handler;r->request_thread=tid;
     r->body_before=g_v070_last_body;r->hub_before=__atomic_load_n(&g_hub_entry_signal.serial,__ATOMIC_ACQUIRE);
     result=lid_boundary_call(&r->boundary,&ops,a,1,r->epoch,r->request);
@@ -491,7 +491,7 @@ static int progress_reload_prepare(BYTE*exe){
        !progress_reload_build_path(r->save_path,1120,L"brggame.sav"))return 0;
     r->proxy_verified=1;
     r->bridge.hooks=&r->hooks;r->bridge.boundary=&r->boundary;r->bridge.context=&r->source;
-    r->bridge.runner=exe+0xf8a5490;r->bridge.apply_return=exe+0x11080d3;
+    r->bridge.runner=exe+0xf8a5490;r->bridge.apply_return=exe+0x1108d03;
     r->bridge.thread_id=progress_reload_thread;r->bridge.capture=lid_reload_bound_source_capture;
     if(!progress_reload_idle_begin())return 0;
     if(!progress_reload_proxy_read(&proxy)){progress_reload_idle_end();return 0;}

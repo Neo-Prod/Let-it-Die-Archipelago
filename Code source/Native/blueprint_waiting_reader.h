@@ -7,14 +7,14 @@ static int lid_blueprint_engine_waiting(void* context,unsigned char* out,size_t 
     unsigned short type[32],ptid[64];int cmp;
     if(!out||capacity!=LID_BLUEPRINT_PART_COUNT)return 0;lid_wire_zero(out,capacity);
     if(!lid_blueprint_engine_guard(engine))return 0;
-    repo=engine->exe+0x27ead8c;
-    if(!engine->readable(repo,0x60)||(const void*)(size_t)lid_wire_r64(repo)!=engine->exe+0x2195b90)return 0;
+    repo=engine->exe+0x27ead7c;
+    if(!engine->readable(repo,0x60)||(const void*)(size_t)lid_wire_r64(repo)!=engine->exe+0x2194d50)return 0;
     count=lid_wire_r32(repo+0x58);max=lid_wire_r32(repo+0x5c);data=(const BYTE*)(size_t)lid_wire_r64(repo+0x50);
     if(count>max||max>LID_BLUEPRINT_MAX_ROWS||(count&&(!data||!engine->readable(data,(size_t)count*0x4c))))return 0;
     lid_bp_name_index_init(&engine->names);
     for(i=0;i<count;i++){
         const BYTE* row=data+(size_t)i*0x4c;
-        if((const void*)(size_t)lid_wire_r64(row)!=engine->exe+0x2195b20||
+        if((const void*)(size_t)lid_wire_r64(row)!=engine->exe+0x2194ce0||
            !lid_bp_read_string(type,32,row+8,engine->readable)||!lid_bp_read_string(ptid,64,row+0x18,engine->readable))return 0;
         if(!lid_bp_utf_equal_ascii(type,"RESEARCHPART")&&!lid_bp_utf_equal_ascii(type,"BUYPART"))continue;
         part=lid_bp_part_index(&engine->names,ptid);

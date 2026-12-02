@@ -30,7 +30,7 @@ static int lid_tdp_resolve(LidTowerUiCurrent*c,uintptr_t receiver,int index,LidT
        !m195_read(o,r.shop,c->meta->offsets[LID_TUM_END],&ended,4)){r299_note(2,3,0);return -1;}
     if((int64_t)state-other<5||(int64_t)state-other>9||(ended&c->meta->end_mask)){r299_note(2,4,0);return 0;}
     if(!c->ops.live(c->ops.live_context)||!lid_tuc_sister(c,cls)||
-       !m195_read(o,receiver,0,&vt,8)||vt!=c->meta->image+0x21e1550){r299_note(2,5,0);return -1;}
+       !m195_read(o,receiver,0,&vt,8)||vt!=c->meta->image+0x21e1760){r299_note(2,5,0);return -1;}
     char floor[32],area[32],room[64];unsigned n=0,j=0,count=0,shopid=0,offers[36];
     if(!lid_tuc_identifier(o,r.stage+c->floor+c->floor_id,floor)||!lid_tuc_identifier(o,r.stage+c->floor+c->floor_area,area)){r299_note(2,6,0);return -1;}
     while(floor[n]){room[n]=floor[n];n++;}room[n++]='|';while(area[j])room[n++]=area[j++];room[n]=0;

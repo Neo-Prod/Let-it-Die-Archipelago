@@ -18,15 +18,15 @@ typedef struct LidTowerFloorCalls {
     LidTowerFloor*floor;LidTCOps ops;uintptr_t wrapper,relay,destination;
     unsigned state,touched,protection_saved,protection_dirty,protection[7];uint8_t patched[7][5];
 } LidTowerFloorCalls;
-static const unsigned lid_tc_rva[7]={0x111cec6,0x111db0a,0x115158e,0x115a1a5,0x115a604,0x11b524a,0x115cc71};
+static const unsigned lid_tc_rva[7]={0x111dbd6,0x111e81a,0x1152abe,0x115b6d5,0x115bb34,0x11b657a,0x115e1a1};
 static const uint8_t lid_tc_native[7][10]={
-    {0xe8,0xd5,0x02,0x0e,0x00,0x49,0x8d,0x8d,0x90,0x03},
-    {0xe8,0x91,0xf6,0x0d,0x00,0x48,0x8b,0x15,0x7a,0xb4},
-    {0xe8,0x0d,0xbc,0x0a,0x00,0x48,0x8d,0x8b,0x90,0x03},
-    {0xe8,0xf6,0x2f,0x0a,0x00,0x48,0x8d,0x8d,0xe0,0x03},
-    {0xe8,0x97,0x2b,0x0a,0x00,0x48,0x8d,0x8e,0xe0,0x03},
-    {0xe8,0x51,0x7f,0x04,0x00,0xf3,0x44,0x0f,0x10,0x0d},
-    {0xe8,0x2a,0x05,0x0a,0x00,0x48,0x8d,0x8f,0x90,0x03}};
+    {0xe8,0x45,0x09,0x0e,0x00,0x49,0x8d,0x8d,0x90,0x03},
+    {0xe8,0x01,0xfd,0x0d,0x00,0x48,0x8b,0x15,0x1a,0xa7},
+    {0xe8,0x5d,0xba,0x0a,0x00,0x48,0x8d,0x8b,0x90,0x03},
+    {0xe8,0x46,0x2e,0x0a,0x00,0x48,0x8d,0x8d,0xe0,0x03},
+    {0xe8,0xe7,0x29,0x0a,0x00,0x48,0x8d,0x8e,0xe0,0x03},
+    {0xe8,0xa1,0x7f,0x04,0x00,0xf3,0x44,0x0f,0x10,0x0d},
+    {0xe8,0x7a,0x03,0x0a,0x00,0x48,0x8d,0x8f,0x90,0x03}};
 static int lid_tc_relative(uintptr_t call,uintptr_t destination,uint8_t out[5]){
     if(!out||call>UINTPTR_MAX-5)return 0;
     uintptr_t next=call+5;uint32_t relative;
@@ -45,7 +45,7 @@ static int lid_tc_match(LidTowerFloorCalls*c,unsigned i,int patched){
 }
 static int lid_tc_original(void*context,uintptr_t entry,uintptr_t original,unsigned copied){
     LidTowerFloorCalls*c=context;
-    if(!lid_tc_current(c)||entry!=c->floor->image+0x11fd1a0||original!=entry||copied!=15||
+    if(!lid_tc_current(c)||entry!=c->floor->image+0x11fe520||original!=entry||copied!=15||
        c->state<LID_TC_PREPARED||c->state>LID_TC_INSTALLED||!lid_tf_prefix(c->floor)||
        c->ops.resident_executable(c->ops.context,c->wrapper)!=1)return 0;
     for(unsigned i=0;i<7;i++)if(!lid_tc_match(c,i,(c->touched&(1u<<i))!=0))return 0;
@@ -54,7 +54,7 @@ static int lid_tc_original(void*context,uintptr_t entry,uintptr_t original,unsig
 static int lid_tc_destination(LidTowerFloorCalls*c);
 static int lid_tc_prepare(LidTowerFloorCalls*c,LidTowerFloor*floor,uintptr_t wrapper,const LidTCOps*ops){
     if(!c||c->state||!floor||!floor->prepared||floor->original||floor->active||floor->stopped||
-       !wrapper||wrapper==floor->image+0x11fd1a0||!ops||!ops->quiet||!ops->unlocked||!ops->ready||
+       !wrapper||wrapper==floor->image+0x11fe520||!ops||!ops->quiet||!ops->unlocked||!ops->ready||
        !ops->resident_executable||!ops->allocate_near||!ops->private_rw||!ops->protect||!ops->flush)return 0;
     c->floor=floor;c->ops=*ops;c->wrapper=wrapper;
     if(floor->ops.thread(floor->ops.context)!=floor->owner||ops->unlocked(ops->context)!=1||
@@ -123,7 +123,7 @@ static int lid_tc_publish(LidTowerFloorCalls*c){
     __try{
         for(unsigned i=0;i<7;i++)if(!lid_tc_match(c,i,0))goto done;
         if(!lid_tf_prefix(c->floor)||!c->destination||
-           !lid_tf_bind_original(c->floor,(LidTFOriginal)(c->floor->image+0x11fd1a0)))goto done;
+           !lid_tf_bind_original(c->floor,(LidTFOriginal)(c->floor->image+0x11fe520)))goto done;
         c->state=LID_TC_PUBLISHING;
         for(unsigned i=0;i<7;i++){
             if(!lid_tc_match(c,i,0))goto done;
@@ -141,7 +141,7 @@ done:
 #endif
 static int lid_tc_enable(LidTowerFloorCalls*c){
     if(!lid_tc_current(c)||c->state!=LID_TC_INSTALLED||c->touched!=127||c->protection_dirty||c->floor->stopped||
-       c->floor->original!=(LidTFOriginal)(c->floor->image+0x11fd1a0)||
+       c->floor->original!=(LidTFOriginal)(c->floor->image+0x11fe520)||
        c->ops.ready(c->ops.context)!=1||!lid_tf_prefix(c->floor))return 0;
     for(unsigned i=0;i<7;i++)if(!lid_tc_match(c,i,1))return 0;
     __atomic_store_n(&c->floor->active,1,__ATOMIC_RELEASE);return 1;

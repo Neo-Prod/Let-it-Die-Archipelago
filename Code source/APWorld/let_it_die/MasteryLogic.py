@@ -41,7 +41,11 @@ class MasteryLogic:
     def stat(self,state,stat):
         key,label=STATS[stat];start='luk'if key=='luck'else key
         value=lambda n:int(getattr(self.options,n).value)
-        return value('starting_'+start)+min(state.count('Progressive '+label,self.player),value('progressive_'+key+'_quantity'))*value('progressive_'+key+'_increase')
+        from .StatGains import from_options,total,KEYS
+        count=min(state.count('Progressive '+label,self.player),value('progressive_'+key+'_quantity'))
+        if not hasattr(self,'_stat_gain_table'):self._stat_gain_table=from_options(self.options)
+        table=self._stat_gain_table
+        return value('starting_'+start)+total(table[KEYS.index(key)],count)
     def can_earn(self,state,family):
         if self.tracker_mode:return self.can_earn_current(state,family)
         return self.can_earn_safely(state,family)

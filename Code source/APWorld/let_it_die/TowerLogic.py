@@ -6,11 +6,14 @@ This module has no game/process, transport, or save access.
 from dataclasses import dataclass, replace
 
 from . import Items
+from .BandOptionNames import band_options, option_names_schema, option_names_for_slot
 from .ArmorSets import SETS
 from .EquipmentProgression import stages_for, option_steps, EquipmentStage
 from .EquipmentPool import _catalogue
 from .FloorProgression import OPTION_NAMES as FLOOR_OPTION_NAMES
 from .MasteryCatalogue import OPTION_NAMES as MASTERY_OPTION_NAMES
+from .Hazama import OPTION_NAMES as HAZAMA_OPTION_NAMES
+from .Tengoku import OPTION_NAMES as TENGOKU_OPTION_NAMES,GOALS as TENGOKU_GOALS
 
 
 @dataclass(frozen=True)
@@ -62,16 +65,47 @@ ROUTES = (
     Route('40F Taro Gunkanyama', ('39F HARATSUKA', '40F FUTAGI'),
           ('40F FUTAGI',), 5, 5, 150),
 )
-GOAL_ROUTE = {10: 2, 20: 5, 30: 8, 40: 13}
+GOAL_ROUTE = {10: 2, 20: 5, 30: 8, 40: 13,51:13,**{g:13 for g in TENGOKU_GOALS}}
 
-# Marker-less seeds keep the rules used to place their items. New runs use
-# Content/Universal.txt, revision archived with R349 (2026-11-23).
+# Earlier markers retain the rules used to place their items.
 LEGACY_ROUTES = ROUTES
-ROUTES = tuple(replace(route, stats=stats, skills=skills, rage=rage)
+PREVIOUS_ROUTES = tuple(replace(route, stats=stats, skills=skills, rage=rage)
                for route, stats, skills, rage in zip(LEGACY_ROUTES,
                    (5, 10, 20, 25, 30, 40, 50, 70, 80, 95, 100, 130, 135, 150),
                    (0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4),
                    (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2)))
+
+ROUTES = tuple(replace(route, stats=stats)
+               for route,stats in zip(PREVIOUS_ROUTES,
+                   (5,10,20,40,65,80,90,100,110,115,120,125,130,140)))
+BASE_STAT_ITEMS = tuple('Progressive '+name for name in ('HP','STM','STR','DEX','VIT','Luck'))
+
+@dataclass(frozen=True)
+class FloorGate:
+    first_floor:int
+    weapon:int
+    armor:int
+    stats:int
+    skills:int
+    rage:int
+
+    @property
+    def name(self):
+        return f'{self.first_floor}F+ gate'
+
+UPPER_GATES = (FloorGate(42,5,5,150,5,2),
+               FloorGate(46,6,6,160,5,2),
+               FloorGate(50,6,6,170,5,2))
+
+
+# Content/Universal.txt: new runs only; old UT passthrough keeps its old rules.
+TENGOKU_GATES = (FloorGate(100,6,6,180,6,3),
+                 FloorGate(150,6,6,190,6,3),
+                 FloorGate(200,7,7,200,7,3),
+                 FloorGate(250,8,8,210,8,3),
+                 FloorGate(300,9,9,230,9,3),
+                 FloorGate(350,9,9,240,9,3),
+                 FloorGate(400,9,9,250,9,3))
 
 
 class TowerLogic:
@@ -80,8 +114,14 @@ class TowerLogic:
         self.world = world
         self.player = world.player
         self.modern = bool(world.boss_logic_schema)
+        self.six_stats = world.boss_logic_schema >= 2
+        self.stat_items = BASE_STAT_ITEMS if self.six_stats else tuple(Items.STAT_ITEMS)
         self.grouped = bool(world.options.group_armor_sets.value)
-        self.routes = (ROUTES if self.modern else LEGACY_ROUTES)[:GOAL_ROUTE[int(world.options.goal.value)] + 1]
+        version_routes=ROUTES if self.six_stats else PREVIOUS_ROUTES if self.modern else LEGACY_ROUTES
+        self.routes = version_routes[:GOAL_ROUTE[int(world.options.goal.value)] + 1]
+        self.upper_gates=UPPER_GATES if self.six_stats and int(world.options.goal.value)>=51 else ()
+        self.tengoku_gates=tuple(gate for gate in TENGOKU_GATES
+            if gate.first_floor<=int(world.options.goal.value))if getattr(world,'tengoku_logic_schema',0)else ()
         self.maps = {name.removesuffix(' - Visit'): data for name, data in ROOM_VISIT_LOCATIONS.items()
                      if int(name.split('F', 1)[0]) <= world.check_catalogue['goal_floor']}
         self.map_keys = {}
@@ -146,8 +186,10 @@ class TowerLogic:
             value('progressive_' + key + '_quantity')) * value('progressive_' + key + '_increase')
 
     def ready(self, state, index):
-        route = self.routes[index]
-        return (sum(state.count(name, self.player) for name in Items.STAT_ITEMS) >= route.stats
+        return self.requirement_ready(state,self.routes[index])
+
+    def requirement_ready(self,state,route):
+        return (sum(state.count(name, self.player) for name in self.stat_items) >= route.stats
                 and (not self.modern or (
                     self.capacity(state, 'death_bag', 'Death Bag') >= (4 if route.armor else 1)
                     and self.capacity(state, 'skill_slots', 'Skill Slots') >= route.skills
@@ -156,16 +198,37 @@ class TowerLogic:
                 and (not route.armor or (self.has_slot(state, route.armor, 'set') if self.grouped else
                      all(self.has_slot(state, route.armor, slot) for slot in ('head', 'body', 'legs')))))
 
+    def upper_ready(self,state,floor):
+        if int(self.world.options.goal.value)<51 or not 41<=floor<=51:return False
+        return (self.ready(state,len(self.routes)-1)
+                and all(self.requirement_ready(state,gate)
+                        for gate in self.upper_gates if floor>=gate.first_floor))
+
+    def tengoku_ready(self,state,floor):
+        return (51<=floor<=int(self.world.options.goal.value) and self.upper_ready(state,51)
+                and all(self.requirement_ready(state,gate)
+                        for gate in self.tengoku_gates if floor>=gate.first_floor))
+
+    def tengoku_region_key(self,floor):
+        return next((('tengoku',gate.first_floor)for gate in reversed(self.tengoku_gates)
+                     if floor>=gate.first_floor),'Tengoku 51+')
+
+    def upper_region_key(self,floor):
+        return next((('upper',gate.first_floor)for gate in reversed(self.upper_gates)
+                     if floor>=gate.first_floor),4)
+
     def rule(self, index):
         # A later requirement implies all preceding ones (monotonic minima).
         floor = max(int(room.split('F', 1)[0]) for room in self.routes[index].bosses)
         return lambda state: self.ready(state, index) and self.world.floor_policy.can_enter(state, self.player, floor)
 
     def validate_pool(self):
-        required = self.routes[-1]
-        option_names = ('hp', 'stm', 'str', 'dex', 'vit', 'luck', 'death_bag', 'skill_slots', 'rage_gauge')
+        requirements=self.routes+self.upper_gates+self.tengoku_gates
+        required = requirements[-1]
+        option_names = ('hp', 'stm', 'str', 'dex', 'vit', 'luck')
+        if not self.six_stats:option_names+=('death_bag','skill_slots','rage_gauge')
         total = sum(int(getattr(self.world.options, f'progressive_{name}_quantity').value) for name in option_names)
-        total += sum(item.name in Items.STAT_ITEMS
+        total += sum(item.name in self.stat_items
                      for item in self.world.multiworld.precollected_items.get(self.player, []))
         if total < required.stats:
             raise ValueError(f'LET IT DIE {required.name} needs {required.stats} character progressives; YAML provides {total}.')
@@ -186,8 +249,8 @@ class TowerLogic:
                 def count(_, name, player): return quantities.get(name, 0)
                 def has(_, name, player, count=1): return quantities.get(name, 0) >= count
             full = FullPool()
-            for index, route in enumerate(self.routes):
-                if not self.ready(full, index):
+            for route in requirements:
+                if not self.requirement_ready(full, route):
                     raise ValueError(f'LET IT DIE {route.name}: configured pool cannot satisfy boss prerequisites '
                         f'({route.stats} character progressives, tier {route.weapon}+ wearable weapon, '
                         f'tier {route.armor}+ wearable armor when required, '
@@ -208,12 +271,29 @@ def restore_tracker_options(world):
     if payload is None:
         return
     tracker = payload.get('tracker', {})
+    world.band_option_names_schema=option_names_schema(tracker)
     schema = tracker.get('schema')
     if type(schema) is not int or schema not in (1, 2):
         raise ValueError('LET IT DIE Universal Tracker requires tracker schema 1 or 2.')
     world.generation_schema = schema
+    hazama_schema=tracker.get('hazama_schema',0)
+    if type(hazama_schema)is not int or hazama_schema not in (0,1,2):raise ValueError('Unsupported Hazama tracker schema')
+    world.hazama_schema=hazama_schema
+    tengoku_schema=tracker.get('tengoku_schema',0)
+    if type(tengoku_schema)is not int or tengoku_schema not in (0,1):raise ValueError('Unsupported Tengoku schema')
+    world.tengoku_schema=tengoku_schema
+    tengoku_logic_schema=tracker.get('tengoku_logic_schema',0)
+    if type(tengoku_logic_schema)is not int or tengoku_logic_schema not in (0,1):raise ValueError('Unsupported Tengoku logic schema')
+    if tengoku_logic_schema and not tengoku_schema:raise ValueError('Tengoku gates require Tengoku schema1')
+    world.tengoku_logic_schema=tengoku_logic_schema
+    visit_schema=tracker.get('tengoku_visit_schema',0)
+    if type(visit_schema)is not int or visit_schema not in (0,1):raise ValueError('Unsupported Tengoku visit schema')
+    world.tengoku_visit_schema=visit_schema
+    stat_gains_schema=tracker.get('stat_gains_schema',0)
+    if type(stat_gains_schema)is not int or stat_gains_schema!=2:raise ValueError('Regenerate this run: mandatory stat gain tables require schema2')
+    world.stat_gains_schema=stat_gains_schema
     boss_schema = tracker.get('boss_logic_schema', 0)
-    if type(boss_schema) is not int or boss_schema not in (0, 1):
+    if type(boss_schema) is not int or boss_schema not in (0, 1, 2):
         raise ValueError('Unsupported boss prerequisite tracker schema.')
     world.boss_logic_schema = boss_schema
     version = tracker.get('catalogue_version', 1)
@@ -231,13 +311,15 @@ def restore_tracker_options(world):
     mastery_schema=tracker.get('mastery_schema',0)
     if type(mastery_schema)is not int or mastery_schema not in (0,1):raise ValueError('Unsupported mastery tracker schema')
     world.mastery_schema=mastery_schema
-    options = tracker.get('options')
+    options = band_options(tracker)
     shop_version = tracker.get('shopsanity_version', 0)
     if type(shop_version) is not int or shop_version not in (0,1):
         raise ValueError('Unsupported ShopSanity tracker version.')
     world.shop_schema = shop_version
     names = world.options_dataclass.__annotations__
     expected = set(names) - (CHEST_OPTION_NAMES if version < 4 else set()) - (MATERIAL_OPTION_NAMES if version < 5 else set())
+    if not hazama_schema:expected-=HAZAMA_OPTION_NAMES
+    if not tengoku_schema:expected-=TENGOKU_OPTION_NAMES
     if not mastery_schema:expected -= MASTERY_OPTION_NAMES
     if not floor_schema:
         expected -= FLOOR_OPTION_NAMES
@@ -251,22 +333,31 @@ def restore_tracker_options(world):
         raise ValueError('LET IT DIE tracker generation options are incomplete.')
     for name in names:
         option = getattr(world.options, name)
-        setattr(world.options, name, type(option).from_any(options[name] if name in expected else (1 if name in ('mastery_xp_multiplier','mastery_checks') else 0)))
+        setattr(world.options, name, type(option).from_any(options[name] if name in expected else (1 if name in ('mastery_xp_multiplier','mastery_checks','tengoku_hater_check_chance') else 0)))
+    if world.options.goal.value>=101 and not tengoku_schema:raise ValueError('Upper goals require Tengoku schema1')
+    if world.options.goal.value>=51 and not hazama_schema:raise ValueError('Goal51 requires Hazama schema1')
 
 
 def tracker_slot_data(world):
-    return {'schema': world.generation_schema, 'catalogue_version': world.hater_catalogue_version,
-            **({'boss_logic_schema': 1} if world.boss_logic_schema else {}),
+    return {**({'band_option_names_schema':1}if world.band_option_names_schema else {}),
+            **({'tengoku_logic_schema':1}if world.tengoku_logic_schema else {}),
+            **({'tengoku_visit_schema':1}if world.tengoku_visit_schema else {}),
+            **({'tengoku_schema':1}if world.tengoku_schema else {}),'schema': world.generation_schema, 'catalogue_version': world.hater_catalogue_version,
+            **({'hazama_schema':world.hazama_schema}if world.hazama_schema else {}),
+            'stat_gains_schema':2,
+            **({'boss_logic_schema': world.boss_logic_schema} if world.boss_logic_schema else {}),
             **({'shopsanity_version':1} if world.shop_schema else {}),
             **({'floor_progression_schema':1} if world.floor_schema else {}),
             **({'mastery_schema':1} if world.mastery_schema else {}),
             **({} if getattr(world.options, '_legacy_equipment', False) else {'equipment_progression_schema':2}),
-            'options': {name: getattr(world.options, name).value
+            'options': option_names_for_slot({name: getattr(world.options, name).value
                                   for name in world.options_dataclass.__annotations__
                                   if (world.hater_catalogue_version >= 4 or name not in CHEST_OPTION_NAMES)
                                   and (world.floor_schema or name not in FLOOR_OPTION_NAMES)
                                   and (world.mastery_schema or name not in MASTERY_OPTION_NAMES)
+                                  and (world.hazama_schema or name not in HAZAMA_OPTION_NAMES)
+                                  and (world.tengoku_schema or name not in TENGOKU_OPTION_NAMES)
                                   and (world.hater_catalogue_version >= 5 or name not in MATERIAL_OPTION_NAMES)
                                   and (world.shop_schema or name!='shop_sanity')
                                   and (not getattr(world.options, '_legacy_equipment', False) or name!='equipment_upgrade_steps')
-                                  and (world.generation_schema >= 2 or name not in NEW_OPTION_NAMES)}}
+                                  and (world.generation_schema >= 2 or name not in NEW_OPTION_NAMES)},world.band_option_names_schema)}

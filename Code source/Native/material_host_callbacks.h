@@ -224,7 +224,7 @@ static int r108_bind_callbacks(R108Host*h,uint64_t manager,const R103Fields*fiel
  R92Ops commit={0};commit.drop_prepare=r115_drop_prepare;commit.drop_finish=r115_drop_finish;
  commit.memory=h->ops.memory;commit.context=h;commit.thread=r108_thread;commit.current_game=r108_current_game;commit.writable=r108_writable;commit.write=r108_write;
  commit.enqueue=r108_enqueue;commit.binding=*binding;commit.fields=fields->graph;commit.layout=&candidate;commit.owner=h->route.owner;
- R93Ops transaction={commit,manager,binding->image+0x10ccbce,r108_snapshot,r108_engine_current};
+ R93Ops transaction={commit,manager,binding->image+0x10cc94e,r108_snapshot,r108_engine_current};
  if(!r93_ops(&transaction))return 0;
  h->manager=manager;h->engine_fields=*fields;h->layout=candidate;h->binding=*binding;
  transaction.commit.layout=&h->layout;h->transaction=transaction;

@@ -4,7 +4,7 @@ import hashlib,re,struct
 from .CheckMapIds import physical_floor
 
 SIZE=1024;EVENT=1;ACK=2;FAULT=3;VISIT=4;CHEST=5;MAGIC=b'LIDKIL01'
-GAME=bytes.fromhex('6cfadbba9da3e2f3b3a4463194d247a50d2537a3ad704174730a0bbf899e42ca')
+GAME=bytes.fromhex('762e91f8f16e2f36f2c47631923650e853c44a881e380163dfd83213c19f901d')
 CLASS_NAMES=('BrgPawn_CustomCharaAI','BrgPawn_CustomCharaAIZombie','BrgPawn_NormalEnemyBase','BrgPawn_Scratch','BrgPawn_Hovering','BrgPawn_Turret','BrgPawn_Bone','BrgPawn_Reversal','BrgPawn_Treasure','BrgPawn_MiddleBossHunk','BrgPawn_MiddleBossJindie','BrgPawn_MiddleBossGoto09','BrgPawn_MiddleBossU10','BrgPawn_BossMax','BrgPawn_BossJackson','BrgPawn_BossCrowley','BrgPawn_BossGunkan','BrgPawn_MiddleBossU10Tail','BrgPawn_Jackal','BrgPawn_FourForcemenBase')
 def integer(v,lo,hi):
     if type(v) is not int or not lo<=v<=hi:raise ValueError('integer range/type')

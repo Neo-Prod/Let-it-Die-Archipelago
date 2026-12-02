@@ -330,9 +330,9 @@ static unsigned WINAPI player_stats_backend_skills(void *out,const uint16_t *typ
     uintptr_t caller=(uintptr_t)__builtin_return_address(0),base=(uintptr_t)g_player_stats.exe;
     /* Exact native Momoka consumer uses SoulUID and an owned fighter's Skill
        index. This establishes only a roster SERVICE scope, never an actor. */
-    if(!player_stats_owned()&&caller==base+0x115793d&&readable_range((void*)(caller-5),5)){
+    if(!player_stats_owned()&&caller==base+0x1158e6d&&readable_range((void*)(caller-5),5)){
         int32_t rel;BYTE *call=(BYTE*)(caller-5);lid_memcpy(&rel,call+1,4);
-        if(call[0]==0xe8&&caller+(intptr_t)rel==base+0x11ad340&&readable_range((void*)(base+0xf8b5090),4))
+        if(call[0]==0xe8&&caller+(intptr_t)rel==base+0x11ae4b0&&readable_range((void*)(base+0xf8b5090),4))
             player_stats_enter_roster(*(unsigned*)(base+0xf8b5090),&token);
     }
     if(grade==6&&player_stats_bal(type))plan=player_stats_skill_plan(level,&target);
@@ -379,8 +379,8 @@ static int player_stats_prepare_at_idle(void){
        Owned wrappers and existing reload finally blocks still require it. */
     void *ntdll=lid_find_module_ascii("ntdll.dll");
     if(!ntdll||!lid_master_scan_guard_init(lid_get_export(ntdll,"__C_specific_handler")))return 0;
-    r->array_add=(void*)(r->exe+0x79e820);r->string_resize=(void*)(r->exe+0xe0460);
-    r->bulk_bag=(void*)(r->exe+0x1337a30);r->bulk_other=(void*)(r->exe+0x1356ae0);
+    r->array_add=(void*)(r->exe+0x5bd5c0);r->string_resize=(void*)(r->exe+0xe0510);
+    r->bulk_bag=(void*)(r->exe+0x1337760);r->bulk_other=(void*)(r->exe+0x1357190);
     LidPScopeOps tls={r,player_stats_tls_get,player_stats_tls_set,player_stats_tid,player_stats_error,player_stats_error_set};
     if(!lid_pscope_init(&r->scope,r->tls_alloc(),&tls))return 0;
     R32CallPatchOps ops={{&g_reload_runtime,progress_reload_patch_quiet,progress_reload_patch_read,progress_reload_patch_alloc,

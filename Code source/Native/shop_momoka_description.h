@@ -13,7 +13,7 @@ static int lid_md_prepare(LidMomokaDescription*d,LidMomokaLabels*b,uint64_t imag
     uint8_t actual[24];uint64_t explain,p,structure,inner;uint32_t at[6],sizes[6]={16,16,4,4,16,16};
     if(!d||d->ready||!b||!b->ready||!image||!lid_ml_current(b,&explain))return 0;
     const M195Ops*o=&b->root->memory;
-    if(!m195_read(o,image,0x140260,actual,24))return 0;
+    if(!m195_read(o,image,0x13ffd0,actual,24))return 0;
     for(unsigned i=0;i<24;i++)if(actual[i]!=prefix[i])return 0;
     if(!m212_member(o,explain,"BrgUIMenu_SkillExplane","mSkillInfo",&p)||
        !m195_read(o,p,0xb0,&structure,8)||
@@ -32,7 +32,7 @@ static int lid_md_prepare(LidMomokaDescription*d,LidMomokaLabels*b,uint64_t imag
     at[4]=b->skill;at[5]=b->name;
     for(unsigned i=0;i<6;i++)for(unsigned j=0;j<i;j++)if(at[i]<at[j]+sizes[j]&&at[j]<at[i]+sizes[i])return 0;
     d->text=at[0];d->category=at[1];d->page=at[2];d->group=at[3];
-    d->labels=b;d->parse=(LidMomokaParsePages)(uintptr_t)(image+0x140260);d->ready=1;return 1;
+    d->labels=b;d->parse=(LidMomokaParsePages)(uintptr_t)(image+0x13ffd0);d->ready=1;return 1;
 }
 static int lid_md_same(const M195Ops*o,uint64_t string,const uint16_t*value){
     M197StringHeader h;uint16_t old[192];unsigned n=0;

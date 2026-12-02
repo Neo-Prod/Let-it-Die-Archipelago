@@ -101,7 +101,7 @@ static int lid_tuc_roots(LidTowerUiCurrent*c,LidTowerUiRoots*out){
     if(!c->ops.game(c->ops.game_context,&r.game)||!m195_read(o,r.game,0x50,&cls,8)||cls!=c->game_class||
        !m195_read(o,r.game,c->manager,&r.manager,8)||!m195_read(o,r.manager,0x50,&cls,8)||cls!=c->manager_class||
        !m195_read(o,r.game,c->stage,&r.stage,8)||!m195_read(o,r.stage,0x50,&cls,8)||cls!=c->stage_class||
-       !m195_read(o,r.stage,0,&vt,8)||vt!=c->meta->image+0x21c7820||
+       !m195_read(o,r.stage,0,&vt,8)||vt!=c->meta->image+0x21c7280||
        !m195_read(o,r.manager,c->shop,&r.shop,8)||!r.shop||!m195_read(o,r.manager,c->window,&r.window,8)||
        !m195_read(o,r.window,0x50,&cls,8)||cls!=c->meta->window_class||
        !m195_read(o,r.shop,c->meta->offsets[LID_TUM_ITEMSELECT],&r.item_select,8)||

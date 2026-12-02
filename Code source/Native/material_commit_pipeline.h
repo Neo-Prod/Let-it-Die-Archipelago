@@ -26,7 +26,7 @@ typedef struct R92Receipt {unsigned busy,accepted,phase,fault;R112DropPlan drop_
 static int r92_view_graph(const R92Ops*o,const R82Event*e,uint64_t game,R92View*out){
  R92View v={0};uint64_t stage;
  if(!r87_identity(&o->memory,game,"BrgGameInfoNative",0,&v.game)||
- !r6_at(&o->memory,game,0x13e8,&stage,8)||!r87_identity(&o->memory,stage,"BrgStageManager",o->binding.image+0x21c7820,&v.stage)||
+ !r6_at(&o->memory,game,0x13e8,&stage,8)||!r87_identity(&o->memory,stage,"BrgStageManager",o->binding.image+0x21c7280,&v.stage)||
  !r87_graph(&o->memory,e->sample.manager,e->stamp.player,o->binding.image,&o->fields,&v.graph))return 0;
  *out=v;return 1;
 }
@@ -53,7 +53,7 @@ static int r92_commit(R92Receipt*r,const R92Ops*o,const R82Event*e,const R83Sour
  if(!r||!o||!e||!source||!o->owner||!o->thread||o->thread(o->context)!=o->owner)return R92_PRECHECK;
  if(r->busy)return R92_BUSY;
  if(r->accepted)return !r->fault&&r->phase==R92_RESET&&r82_same_stamp(&r->event.stamp,&e->stamp)&&r82_same_sample(&r->event.sample,&e->sample)&&r->event.material==e->material&&r83_source_equal(&r->source,source)?R92_DUPLICATE:R92_CAPTURED_FAULT;
- if(!o->drop_prepare||!o->drop_finish||!o->enqueue||!r81_layout_valid(o->layout)||!o->binding.image||!r82_stamp_valid(&e->stamp)||!e->material||e->material>46)return R92_PRECHECK;
+ if(!o->drop_prepare||!o->drop_finish||!o->enqueue||!r81_layout_valid(o->layout)||!o->binding.image||!r82_stamp_valid(&e->stamp)||!e->material||e->material>R82_MATERIAL_COUNT)return R92_PRECHECK;
  for(unsigned i=0;i<R91_ENTRIES;i++)if(!o->binding.entry[i])return R92_PRECHECK;
  r->busy=1;r->event=*e;r->source=*source;manager=e->sample.manager;
  if(!r92_view(o,e,&r->view)||!r82_actor(&o->memory,&e->sample)||!r92_still(o,r,1)||!r92_write_ready(o,manager)||!r92_still(o,r,1))goto done;

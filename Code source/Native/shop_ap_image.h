@@ -37,7 +37,7 @@ static int lid_api_object(const M195Ops*o,uint64_t object,uint64_t cls,uint64_t 
 }
 static int lid_api_prepare(LidAPImage*a,LidMomokaLabelEvent*h,uint64_t image,int verified){
     uint64_t flags,cls;uint8_t bytes[16];
-    if(!a||a->phase||!h||!h->prepared||!verified||!image||image>UINT64_MAX-0x29c7118||
+    if(!a||a->phase||!h||!h->prepared||!verified||!image||image>UINT64_MAX-0x298b0f0||
        h->thread(h->context)!=h->owner||!h->live(h->context))return 0;
     const M195Ops*o=&h->labels.root->memory;
     for(unsigned p=0;p<sizeof(lid_ap_prefixes)/sizeof(lid_ap_prefixes[0]);p++){
@@ -47,7 +47,7 @@ static int lid_api_prepare(LidAPImage*a,LidMomokaLabelEvent*h,uint64_t image,int
     if(!m195_read(o,image,0x2963b50,&a->texture_class,8)||!m195_named(o,a->texture_class,"Texture2D")||
        !m195_read(o,a->texture_class,0x50,&cls,8)||!m195_named(o,cls,"Class")||
        !m195_read(o,a->texture_class,0x10,&flags,8)||!(flags&0x4000)||
-       !m195_read(o,image,0x29c7110,&a->stream_class,8)||!m195_named(o,a->stream_class,"BrgUIImage_Stream")||
+       !m195_read(o,image,0x298b0e8,&a->stream_class,8)||!m195_named(o,a->stream_class,"BrgUIImage_Stream")||
        !m195_read(o,a->stream_class,0x50,&cls,8)||!m195_named(o,cls,"Class")||
        !m195_read(o,a->stream_class,0x10,&flags,8)||!(flags&0x4000))return 0;
     const char*names[6]={"CompressionNone","CompressionNoAlpha","DeferCompression","NeverStream","bNoTiling","SRGB"};
@@ -77,8 +77,8 @@ static int lid_api_live(LidAPImage*a){
 static int lid_api_get(LidAPImage*a,uint64_t*out){
     if(!out||!a||a->phase!=3||!lid_api_live(a))return 0;
     const M195Ops*o=&a->host->labels.root->memory;uint32_t loaded;
-    if(!lid_api_object(o,a->texture,a->texture_class,a->image+0x1d2d760)||
-       !lid_api_object(o,a->stream,a->stream_class,a->image+0x1ff1e70)||
+    if(!lid_api_object(o,a->texture,a->texture_class,a->image+0x1d2d8a0)||
+       !lid_api_object(o,a->stream,a->stream_class,a->image+0x1ff12c0)||
        !m195_read(o,a->stream,a->loaded,&loaded,4)||!(loaded&a->loaded_mask)||(loaded&a->request_mask))return 0;
     *out=a->stream;return 1;
 }
@@ -93,12 +93,12 @@ static int lid_api_create(LidAPImage*a){
     uint32_t count,capacity,flags;M197StringHeader bases;
     const M195Ops*o=&a->host->labels.root->memory;
     if(!m195_read(o,image,0x2813d20,&error_device,8)||!error_device)goto fail;
-    outer=((uint64_t(*)(void))(uintptr_t)(image+0x1587f0))();if(!outer)goto fail;
-    LidAPConstruct construct=(LidAPConstruct)(uintptr_t)(image+0x166810);
+    outer=((uint64_t(*)(void))(uintptr_t)(image+0x1588c0))();if(!outer)goto fail;
+    LidAPConstruct construct=(LidAPConstruct)(uintptr_t)(image+0x1666c0);
     /* Same Transient flag as native texture example + RootSet for OUR object. */
     a->texture=construct(a->texture_class,outer,0,0x400000004000ull,0,error_device,0,0);
-    if(!lid_api_object(o,a->texture,a->texture_class,image+0x1d2d760)||!lid_api_live(a))goto fail;
-    ((void(*)(void*,int,int,uint8_t))(uintptr_t)(image+0x3777f0))((void*)(uintptr_t)a->texture,512,512,2);
+    if(!lid_api_object(o,a->texture,a->texture_class,image+0x1d2d8a0)||!lid_api_live(a))goto fail;
+    ((void(*)(void*,int,int,uint8_t))(uintptr_t)(image+0x376bf0))((void*)(uintptr_t)a->texture,512,512,2);
     for(unsigned i=0;i<6;i++){
         LidAPBool*b=&a->settings[i];if(!m195_read(o,a->texture,b->at,&flags,4))goto fail;
         flags=b->value?flags|b->mask:flags&~b->mask;
@@ -113,8 +113,8 @@ static int lid_api_create(LidAPImage*a){
        !m195_read(o,a->texture,0x144,&count,4)||count!=1||
        !m195_read(o,a->texture,0x148,&capacity,4)||capacity<count||capacity>4||
        !m195_read(o,mip_data,0,&mip,8)||!mip||
-       ((int(*)(void*))(uintptr_t)(image+0x106a20))((void*)(uintptr_t)mip)!=1048576)goto fail;
-    void*destination=((void*(*)(void*,int))(uintptr_t)(image+0x10cf90))((void*)(uintptr_t)mip,2);
+       ((int(*)(void*))(uintptr_t)(image+0x106c40))((void*)(uintptr_t)mip)!=1048576)goto fail;
+    void*destination=((void*(*)(void*,int))(uintptr_t)(image+0x10d250))((void*)(uintptr_t)mip,2);
     volatile unsigned copied=0;
     /* Preserve a compiler-observable potentially exceptional call in the
        protected region. An intrinsic-only memcpy caused Clang to omit its
@@ -127,22 +127,22 @@ static int lid_api_create(LidAPImage*a){
 #if LID_SHOP_EXEC_SEH_ENABLED
     } __finally {
 #endif
-        ((void(*)(void*))(uintptr_t)(image+0x118f20))((void*)(uintptr_t)mip);
+        ((void(*)(void*))(uintptr_t)(image+0x1191d0))((void*)(uintptr_t)mip);
 #if LID_SHOP_EXEC_SEH_ENABLED
     }
 #endif
     if(!copied)goto fail;
     if(!m195_read(o,a->texture,0,&vt,8)||
-       !m195_read(o,vt,0x2a8,&entry,8)||entry!=image+0x387e00)goto fail;
+       !m195_read(o,vt,0x2a8,&entry,8)||entry!=image+0x3873e0)goto fail;
     ((void(*)(void*,const void*,uint32_t))(uintptr_t)entry)((void*)(uintptr_t)a->texture,lid_ap_pixels,sizeof(lid_ap_pixels));
-    if(!m195_read(o,vt,0x278,&entry,8)||entry!=image+0x389080)goto fail;
+    if(!m195_read(o,vt,0x278,&entry,8)||entry!=image+0x388490)goto fail;
     ((void(*)(void*))(uintptr_t)entry)((void*)(uintptr_t)a->texture);
     if(!lid_api_live(a))goto fail;
     a->stream=construct(a->stream_class,outer,0,0x400000004000ull,0,error_device,0,0);
-    if(!lid_api_object(o,a->stream,a->stream_class,image+0x1ff1e70)||
+    if(!lid_api_object(o,a->stream,a->stream_class,image+0x1ff12c0)||
        !m195_read(o,a->stream,a->owner,&held,8)||held||
        !m195_read(o,a->stream,a->loaded,&flags,4)||(flags&(a->loaded_mask|a->request_mask))||
-       !m195_read(o,a->stream,0,&vt,8)||!m195_read(o,vt,0x270,&entry,8)||entry!=image+0xc49600)goto fail;
+       !m195_read(o,a->stream,0,&vt,8)||!m195_read(o,vt,0x270,&entry,8)||entry!=image+0xc49340)goto fail;
     ((void(*)(void*,void*,void*,int,int,int,int,int))(uintptr_t)entry)
         ((void*)(uintptr_t)a->stream,(void*)(uintptr_t)a->texture,0,0,0,-1,-1,1);
     if(!m195_read(o,a->stream,a->bases,&bases,16)||bases.count!=1||bases.capacity<1||bases.capacity>64||
@@ -154,7 +154,7 @@ static int lid_api_create(LidAPImage*a){
        !m195_read(o,base_object,texture_at,&held,8)||held!=a->texture)goto fail;
     /* Explicit normal material attributes=0 for STRAIGHT alpha. Do not apply
        Enma sticker effects or premultiplication to the AP fallback. */
-    if(!((uint64_t(*)(void*,const uint32_t*,void*,float,float))(uintptr_t)(image+0xd7bba0))
+    if(!((uint64_t(*)(void*,const uint32_t*,void*,float,float))(uintptr_t)(image+0xd7b650))
           ((void*)(uintptr_t)a->stream,0,0,0.0f,0.0f)||!lid_api_live(a))goto fail;
     if(!m195_read(o,a->stream,a->loaded,&flags,4))goto fail;
     flags=(flags|a->loaded_mask)&~a->request_mask;

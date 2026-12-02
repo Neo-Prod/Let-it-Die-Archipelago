@@ -18,7 +18,9 @@ typedef struct LidCharacterModels {
 static int lid_model_array(const LidBagArray* array,size_t stride,
                             int (WINAPI *readable)(const void*,size_t)){
     if(!array||!readable||!readable(array,sizeof(*array))||!stride)return 0;
-    if(array->num<0||array->capacity<array->num||array->capacity>64)return 0;
+    /* Repository tables include historical/non-active fighters and native
+       allocation slack. This bounds the reader, not the player's bag size. */
+    if(array->num<0||array->capacity<array->num||array->capacity>4096)return 0;
     if((!array->data)!=(array->capacity==0))return 0;
     return !array->num||readable(array->data,(size_t)array->num*stride);
 }

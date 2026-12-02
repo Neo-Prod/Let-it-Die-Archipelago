@@ -21,8 +21,8 @@ static int lid_ps_row_values(int allowed,const LidCharacterConfig *c,int level,i
     if(allowed!=1||!c||!result||!lid_config_valid(c)||level<1||level>45||
        (grade!=1&&grade!=6)||(grade==1&&level>5))return 0;
     for(unsigned i=0;i<9;i++){
-        int64_t value=(int64_t)c->tracks[i][0]+(int64_t)c->tracks[i][1]*(i<6?level-1:level);
-        if(value<0||value>INT_MAX)return 0;values[order[i]]=(int)value;
+        int value;if(!lid_config_value(c,i,(unsigned)(i<6?level-1:level),&value))return 0;
+        values[order[i]]=value;
     }
     for(unsigned i=0;i<10;i++)result[i]=values[i];return 1;
 }

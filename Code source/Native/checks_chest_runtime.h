@@ -19,8 +19,9 @@ static int checks_chest_stamp(void*unused,R74Stamp*out){
     for(unsigned i=0;i<16;i++){s.floor[i]=map[1][i];if(!s.floor[i])break;}
     for(unsigned i=0;i<32;i++){s.area[i]=map[2][i];if(!s.area[i])break;}
     if(!s.epoch||!r15_ascii(s.floor,16)||!r15_ascii(s.area,32)||!r22_map_floor(s.floor,s.area))return 0;
-    int known=0;
-    for(unsigned i=0;i<101;i++){
+    unsigned upper=s.floor[0]=='H'?r351_map_floor(s.floor,s.area):0;
+    int known=upper>=41&&upper<=451;
+    for(unsigned i=0;!known&&i<101;i++){
         size_t nf=lid_strlen(r33_nodes[i].floor),na=lid_strlen(r33_nodes[i].area);
         if(nf<16&&na<32&&!lid_memcmp(s.floor,r33_nodes[i].floor,nf+1)&&!lid_memcmp(s.area,r33_nodes[i].area,na+1)){known=1;break;}
     }
@@ -46,7 +47,7 @@ static void checks_chest_scope_end(void*unused,int acquired){
 }
 static void WINAPI checks_chest_dispatch(void*object,void*function,void*params,void*result){
     R74Ops ops={g_checks_ops,0,checks_chest_thread,checks_chest_stamp,checks_chest_scope_begin,checks_chest_scope_end,
-                &g_checks_delivery.queue,(uint64_t)(ULONG_PTR)(g_checks_diag.exe+0x209a890)};
+                &g_checks_delivery.queue,(uint64_t)(ULONG_PTR)(g_checks_diag.exe+0x2099930)};
     r74_observe(&g_checks_chest,&ops,object,function,params,result);
 }
 static int checks_chest_protect(void*unused,void*slot,size_t size,uint32_t mode,uint32_t*old){
@@ -82,8 +83,8 @@ static void checks_chest_boundary(DWORD owner){
     if(
        !__atomic_load_n(&g_checks_diag.armed,__ATOMIC_ACQUIRE)||!checks_session()||!g_checks_diag.exe)return;
     g_checks_chest_attempted=1;g_checks_chest.owner=owner;
-    BYTE*exe=g_checks_diag.exe;R74Dispatch expected=(R74Dispatch)(exe+0x3c0500);
-    R74Dispatch*slot=(R74Dispatch*)(exe+0x209aaa8);
+    BYTE*exe=g_checks_diag.exe;R74Dispatch expected=(R74Dispatch)(exe+0x3bf650);
+    R74Dispatch*slot=(R74Dispatch*)(exe+0x2099b48);
     if(!executable_ptr(exe,(void*)expected)||
        !r74_patch(&g_checks_chest,&g_checks_ops,checks_chest_protect,0,slot,expected,(R74Dispatch)checks_chest_dispatch)){
         log_ascii("AP CHESTS R74: Box observer installation refused; original dispatch preserved.");return;

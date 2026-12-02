@@ -15,6 +15,8 @@ def set_rules(world) -> None:
     logic = world.tower_logic
     material_cache={}
     for check in world.check_catalogue['checks']:
+        if check['kind']=='tengoku_hater'or(check['kind']=='chest'and check['zone']>=5):
+            continue # Shared51-gated parent region owns reachability; avoid per-check gear recalculation.
         if check['kind']=='mastery':
             world.multiworld.get_location(check['name'],world.player).access_rule=lambda state,family=check['tag']:world.mastery_logic.can_earn(state,family)
         elif check['kind'] == 'miniboss':
@@ -31,7 +33,7 @@ def set_rules(world) -> None:
             if key not in material_cache:
                 witnesses=tuple((world.multiworld.get_region(room,world.player),
                                   logic.boss_routes[room] if boss else None)
-                                 for room,boss in material_witness_rooms(key,world.check_catalogue['goal_floor']))
+                                 for room,boss in material_witness_rooms(key,world.check_catalogue['goal_floor'],bool(logic.tengoku_gates)))
                 if not witnesses:raise ValueError('Material location has no valid Wednesday witness')
                 material_cache[key]=witnesses
             witnesses=material_cache[key]
@@ -50,7 +52,9 @@ def set_rules(world) -> None:
         world.goal_location_name,
         world.player,
     )
-    goal.access_rule = logic.rule(len(logic.routes) - 1)
+    goal.access_rule = ((lambda state:logic.tengoku_ready(state,world.check_catalogue['goal_floor']))if world.check_catalogue['goal_floor']>=101
+                       else (lambda state:logic.upper_ready(state,51))if world.check_catalogue['goal_floor']>=51
+                       else logic.rule(len(logic.routes) - 1))
 
     goal.place_locked_item(
         Item(

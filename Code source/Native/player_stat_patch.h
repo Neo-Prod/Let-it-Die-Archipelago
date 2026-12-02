@@ -49,12 +49,12 @@ static int lid_psp_prepare(LidPSPatchSet *s,uintptr_t base,int exact_sha,const L
            (p->call?(p->size!=5||!p->original_rva):(p->size<14||p->size>32))||
            !o->readable(o->context,(void*)(base+p->rva),p->size)||__builtin_memcmp((void*)(base+p->rva),p->bytes,p->size))return 0;
         for(unsigned j=0;j<i;j++)if(p->rva<profiles[j].rva+profiles[j].size&&profiles[j].rva<p->rva+p->size)return 0;
-        if(p->chara_rbx&&(!p->call||p->chara_rbx!=1||p->rva!=0x1384f84||p->original_rva!=0x11a0b20))return 0;
+        if(p->chara_rbx&&(!p->call||p->chara_rbx!=1||p->rva!=0x1385584||p->original_rva!=0x11a1bf0))return 0;
         if(p->chara_rbx){
             static const unsigned char subject[3]={0x48,0x8b,0xd9}; /* MOV RBX,RCX */
             static const unsigned char arguments[5]={0x45,0x33,0xc0,0x8b,0xd6}; /* R8D=0, EDX=ESI */
-            if(!o->readable(o->context,(void*)(base+0x1384f4a),3)||__builtin_memcmp((void*)(base+0x1384f4a),subject,3)||
-               !o->readable(o->context,(void*)(base+0x1384f7f),5)||__builtin_memcmp((void*)(base+0x1384f7f),arguments,5))return 0;
+            if(!o->readable(o->context,(void*)(base+0x138554a),3)||__builtin_memcmp((void*)(base+0x138554a),subject,3)||
+               !o->readable(o->context,(void*)(base+0x138557f),5)||__builtin_memcmp((void*)(base+0x138557f),arguments,5))return 0;
         }
         if(p->call){int32_t rel;__builtin_memcpy(&rel,p->bytes+1,4);
             if(p->bytes[0]!=0xe8||(int64_t)p->rva+5+rel!=(int64_t)p->original_rva)return 0;}

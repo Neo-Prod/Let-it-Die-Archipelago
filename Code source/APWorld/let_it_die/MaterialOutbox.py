@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 import hashlib,json,os,re,tempfile
 from .CheckMapIds import area_for_floor
 from .ScreamerIds import SCREAMER_CAP
+from .MaterialIdentity import MATERIALS
 from .MaterialIdentity import BY_ID
 from .MaterialCatalogue import eligible
 from .MaterialEvents import Material
@@ -18,7 +19,9 @@ TUBER_CLASSES={"BrgPawn_"+name:name for name in ("Scratch","Hovering","Bone","Re
 TUBER_CLASSES["BrgPawn_Turret"]="Bullet"
 MAJORS={"BrgPawn_BossMax":"MAX_SHARP","BrgPawn_BossJackson":"JACKSON","BrgPawn_BossCrowley":"CROWLEY","BrgPawn_BossGunkan":"GUNKANYAMA"}
 MINIS={"BrgPawn_MiddleBossHunk":"COEN","BrgPawn_MiddleBossJindie":"JIN_DIE","BrgPawn_MiddleBossGoto09":"GOTO9","BrgPawn_MiddleBossU10":"U10"}
-GOALS={10:"MAX_SHARP",20:"JACKSON",30:"CROWLEY",40:"GUNKANYAMA"}
+GOALS={10:"MAX_SHARP",20:"JACKSON",30:"CROWLEY",40:"GUNKANYAMA",51:"REACH_51"}
+from . import Tengoku
+GOALS.update({g:f'REACH_{g}'for g in Tengoku.GOALS})
 VERSION_GOAL={1:10,2:20,3:30,4:30,5:40} # User correction: only V-3 moved to 30.
 MAX_BYTES=16*1024*1024;MAX_EVENTS=100000
 
@@ -112,10 +115,15 @@ def screamer_counts(item_count,fixed_count,goal_floor):
     return tuple(base+(i<remainder) for i in range(bands))
 
 class MaterialCheckOutbox:
-    def __init__(self,path:Path,run:str,goal_floor:int,active_ids,locations,chance=25,pity=False):
+    def __init__(self,path:Path,run:str,goal_floor:int,active_ids,locations,chance=25,pity=False,hazama_policy=None,tengoku_policy=None):
         self.path=Path(path);self.run=hexid(run)
         if goal_floor not in GOALS:raise ValueError('invalid goal')
         self.goal_floor=goal_floor;self.chance=integer(chance,1,100)
+        from .Hazama import validate_policy
+        if (goal_floor>=51)!=(hazama_policy is not None):raise ValueError('Hazama policy/goal mismatch')
+        self.hazama=validate_policy(hazama_policy)if hazama_policy is not None else None
+        if (goal_floor>=101)!=(tengoku_policy is not None):raise ValueError('Tengoku policy/goal mismatch')
+        self.tengoku=Tengoku.validate_policy(tengoku_policy)if tengoku_policy is not None else None
         if type(pity) is not bool:raise ValueError('pity must be boolean')
         self.pity=pity;self.pity_limit=(100+self.chance-1)//self.chance
         self.active=frozenset(integer(i,1,2**53-1) for i in active_ids)
@@ -125,19 +133,27 @@ class MaterialCheckOutbox:
             if s.code not in self.active or s.code in codes:raise ValueError('inactive/duplicate location')
             codes.add(s.code)
             if s.kind in ('hater','miniboss','room_visit'):
-                integer(s.floor,1,40)
+                integer(s.floor,1,goal_floor if s.kind=='room_visit'else 40)
+                if s.floor>40 and s.kind!='room_visit':raise ValueError('No per-map Hater/miniboss checks above40')
                 if not area_for_floor(s.area,s.floor):raise ValueError('invalid map')
                 if s.kind in ('hater','room_visit') and s.tag:raise ValueError('unexpected map subtype')
                 if s.kind=='miniboss' and s.tag not in MINIS.values():raise ValueError('invalid boss')
                 key=(s.kind,s.floor,s.area,s.tag)
             elif s.kind=='screamer':
                 integer(s.zone,0,3);integer(s.ordinal,1,SCREAMER_CAP);key=(s.kind,s.zone,s.ordinal)
+            elif s.kind=='hazama_hater':
+                if not self.hazama or s.floor or s.area or s.tag or s.version or s.zone!=4:raise ValueError('Hazama Hater category')
+                integer(s.ordinal,1,self.hazama['quantity']);key=(s.kind,s.ordinal)
+            elif s.kind=='tengoku_hater':
+                if not self.tengoku or s.floor or s.area or s.tag or s.version:raise ValueError('Tengoku Hater category')
+                integer(s.zone,5,4+Tengoku.bands(goal_floor));integer(s.ordinal,1,self.tengoku['hater'])
+                key=(s.kind,s.zone,s.ordinal)
             elif s.kind=='tuber':
                 if s.tag not in TUBER_DEFAULTS:raise ValueError('invalid family')
                 integer(s.version,1,5);integer(s.ordinal,1,1000);key=(s.kind,s.tag,s.version,s.ordinal)
             elif s.kind=='chest':
                 if s.tag not in ('Red','Silver','Gold') or s.floor or s.area or s.version:raise ValueError('invalid chest category')
-                integer(s.zone,0,goal_floor//10-1);integer(s.ordinal,1,1000)
+                integer(s.zone,0,4+Tengoku.bands(goal_floor)if self.tengoku else min(goal_floor,51)//10-1);integer(s.ordinal,1,1000)
                 key=(s.kind,s.tag,s.zone,s.ordinal)
             elif s.kind=='mastery':
                 from .MasteryCatalogue import data
@@ -149,12 +165,20 @@ class MaterialCheckOutbox:
             else:raise ValueError('unsupported category')
             if key in keys:raise ValueError('ambiguous location')
             keys.add(key)
+        if self.hazama and sum(s.kind=='hazama_hater'for s in self.locations)!=self.hazama['quantity']:raise ValueError('Hazama location quantity')
+        if self.tengoku:
+            for band in range(Tengoku.bands(goal_floor)):
+                if sum(s.kind=='tengoku_hater'and s.zone==5+band for s in self.locations)!=self.tengoku['hater']:raise ValueError('Tengoku Hater quantity')
         descriptor={'goal':goal_floor,'chance':chance,'active':sorted(self.active),'locations':[asdict(s) for s in self.locations]}
         if pity:descriptor['pity']=True
         descriptor['material_schema']=1
+        if self.hazama:descriptor['hazama_haters']=self.hazama
+        if self.tengoku:descriptor['tengoku']=self.tengoku
         self.config=digest(descriptor)
         self.state={'v':1,'run':run,'config':self.config,'events':{},'pending':[],'confirmed':[],'goal':False}
         if pity:self.state['pity']={str(zone):0 for zone in range(4)}
+        if self.hazama and self.hazama['pity']:self.state['hazama_pity']=0
+        if self.tengoku and self.tengoku['pity']:self.state['tengoku_pity']={str(band):0 for band in range(Tengoku.bands(goal_floor))}
         if self.path.exists():
             if self.path.stat().st_size>MAX_BYTES:raise ValueError('journal too large')
             raw=self.path.read_bytes()
@@ -175,6 +199,13 @@ class MaterialCheckOutbox:
                 if type(counters) is not dict or set(counters)!={'0','1','2','3'}:raise ValueError('pity journal')
                 for value in counters.values():integer(value,0,self.pity_limit-1)
             elif 'pity' in state:raise ValueError('unexpected pity state')
+            if self.hazama and self.hazama['pity']:integer(state.get('hazama_pity'),0,(100+self.hazama['chance']-1)//self.hazama['chance']-1)
+            elif 'hazama_pity'in state:raise ValueError('unexpected Hazama pity state')
+            if self.tengoku and self.tengoku['pity']:
+                counters=state.get('tengoku_pity')
+                if type(counters)is not dict or set(counters)!={str(band)for band in range(Tengoku.bands(goal_floor))}:raise ValueError('Tengoku pity journal')
+                for value in counters.values():integer(value,0,(100+self.tengoku['chance']-1)//self.tengoku['chance']-1)
+            elif 'tengoku_pity'in state:raise ValueError('unexpected Tengoku pity state')
             self.state=state
     def _store(self,state):
         raw=json.dumps({'state':state,'sha256':digest(state)},sort_keys=True,separators=(',',':')).encode('ascii')
@@ -192,7 +223,7 @@ class MaterialCheckOutbox:
         if type(event) is Visit:return self.record_visit(event)
         if type(event) is Chest:return self.record_chest(event)
         if type(event) is not Death or hexid(event.run)!=self.run:raise ValueError('foreign run')
-        hexid(event.event_id);integer(event.floor,1,40)
+        hexid(event.event_id);integer(event.floor,1,451)
         if type(event.classes) is not tuple or not 1<=len(event.classes)<=32 or any(type(c) is not str or not re.fullmatch(r'BrgPawn_[A-Za-z0-9_]+',c) for c in event.classes):raise ValueError('invalid classes')
         if type(event.accepted) is not bool or type(event.removing) is not bool or not area_for_floor(event.area,event.floor):raise ValueError('invalid event')
         if type(event.label) is not str or len(event.label)>96 or type(event.damage) is not str or len(event.damage)>128 or type(event.rotation) is not str or len(event.rotation)>32:raise ValueError('invalid event text')
@@ -209,6 +240,25 @@ class MaterialCheckOutbox:
         if eligible:
             used=set(state['pending'])|set(state['confirmed'])
             screamer_win=False
+            hazama_win=False
+            tengoku_win=False
+            if kind=='hater' and 51<=event.floor<=450 and self.tengoku:
+                band=(event.floor-51)//50
+                available=any(s.kind=='tengoku_hater'and s.zone==5+band and s.code not in used for s in self.locations)
+                if available:
+                    chance=self.tengoku['chance'];pity=self.tengoku['pity']
+                    roll=int(hashlib.sha256((self.run+event.event_id).encode('ascii')).hexdigest()[:16],16)%100
+                    streak=state['tengoku_pity'][str(band)]+1 if pity else 0
+                    tengoku_win=roll<chance or(pity and streak>=(100+chance-1)//chance)
+                    if pity:state['tengoku_pity'][str(band)]=0 if tengoku_win else streak
+            if kind=='hater' and 41<=event.floor<=50 and self.hazama:
+                available=any(s.kind=='hazama_hater'and s.code not in used for s in self.locations)
+                if available:
+                    chance=self.hazama['chance'];pity=self.hazama['pity']
+                    roll=int(hashlib.sha256((self.run+event.event_id).encode('ascii')).hexdigest()[:16],16)%100
+                    streak=state['hazama_pity']+1 if pity else 0
+                    hazama_win=roll<chance or(pity and streak>=(100+chance-1)//chance)
+                    if pity:state['hazama_pity']=0 if hazama_win else streak
             if kind=='screamer':
                 zone=(event.floor-1)//10
                 available=any(s.kind=='screamer' and s.zone==zone and s.code not in used for s in self.locations)
@@ -227,12 +277,14 @@ class MaterialCheckOutbox:
                 elif s.kind==kind=='tuber' and s.tag==tag and s.version==v:candidates.append(s)
                 elif s.kind==kind=='screamer' and s.zone==(event.floor-1)//10:
                     if screamer_win:candidates.append(s)
+                elif s.kind=='hazama_hater'and kind=='hater'and 41<=event.floor<=50 and hazama_win:candidates.append(s)
+                elif s.kind=='tengoku_hater'and kind=='hater'and 51<=event.floor<=450 and s.zone==5+(event.floor-51)//50 and tengoku_win:candidates.append(s)
             if candidates:result=[min(candidates,key=lambda s:(s.ordinal,s.code)).code]
         state['pending']=sorted(set(state['pending'])|set(result));state['events'][event.event_id]={'payload':payload,'locations':result}
         self._store(state);return tuple(result)
     def record_visit(self,event:Visit):
         if type(event) is not Visit or hexid(event.run)!=self.run:raise ValueError('foreign visit run')
-        hexid(event.event_id);integer(event.floor,1,40)
+        hexid(event.event_id);integer(event.floor,1,451)
         if not area_for_floor(event.area,event.floor) or type(event.rotation) is not str or len(event.rotation)>32:raise ValueError('invalid visit')
         payload=digest(asdict(event));old=self.state['events'].get(event.event_id)
         if old:
@@ -241,6 +293,7 @@ class MaterialCheckOutbox:
         if len(self.state['events'])==MAX_EVENTS:raise ValueError('event capacity; producer must retain batch')
         state=json.loads(json.dumps(self.state));result=[]
         if event.rotation=='4HMA' and event.floor<=self.goal_floor:
+            if self.goal_floor>=51 and event.floor==self.goal_floor:state['goal']=True
             used=set(state['pending'])|set(state['confirmed'])
             result=[s.code for s in self.locations if s.kind=='room_visit' and s.floor==event.floor and s.area==event.area and s.code not in used]
             if len(result)>1:raise ValueError('ambiguous visit')
@@ -248,7 +301,7 @@ class MaterialCheckOutbox:
         self._store(state);return tuple(result)
     def record_chest(self,event:Chest):
         if type(event) is not Chest or hexid(event.run)!=self.run:raise ValueError('foreign chest run')
-        hexid(event.event_id);integer(event.floor,1,40)
+        hexid(event.event_id);integer(event.floor,1,451)
         if not area_for_floor(event.area,event.floor) or event.color not in ('Red','Silver','Gold'):raise ValueError('invalid chest')
         if type(event.rotation) is not str or len(event.rotation)>32:raise ValueError('invalid chest rotation')
         payload=digest(asdict(event));old=self.state['events'].get(event.event_id)
@@ -259,8 +312,9 @@ class MaterialCheckOutbox:
         state=json.loads(json.dumps(self.state));result=[]
         if event.rotation=='4HMA' and event.floor<=self.goal_floor:
             used=set(state['pending'])|set(state['confirmed'])
+            zone=(event.floor-1)//10 if event.floor<=50 else 5+(event.floor-51)//50
             candidates=[s for s in self.locations if s.kind=='chest' and s.tag==event.color
-                        and s.zone==(event.floor-1)//10 and s.code not in used]
+                        and s.zone==zone and s.code not in used]
             if candidates:result=[min(candidates,key=lambda s:(s.ordinal,s.code)).code]
         # An observed opening is authoritative even outside tracker witness rooms.
         state['pending']=sorted(set(state['pending'])|set(result))
@@ -268,7 +322,7 @@ class MaterialCheckOutbox:
         self._store(state);return tuple(result)
     def record_material(self,event:Material):
         if type(event) is not Material or hexid(event.run)!=self.run:raise ValueError('foreign material run')
-        hexid(event.event_id);hexid(event.wire_payload);integer(event.floor,1,40);integer(event.material_ordinal,1,46)
+        hexid(event.event_id);hexid(event.wire_payload);integer(event.floor,1,451);integer(event.material_ordinal,1,len(MATERIALS))
         if type(event.item_id) is not str or BY_ID.get(event.item_id)!=event.material_ordinal or not area_for_floor(event.area,event.floor):raise ValueError('invalid material identity/map')
         if type(event.rotation) is not str or len(event.rotation)>32:raise ValueError('invalid material rotation')
         payload=digest(asdict(event));old=self.state['events'].get(event.event_id)

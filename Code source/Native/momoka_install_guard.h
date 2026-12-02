@@ -31,12 +31,12 @@ static int lid_mi_view(const LidMomokaInstallGuard*g,LidMomokaInstallView*out){
     if(!g||!g->initialized||!out||!lid_mi_read(g,g->base,0x29759f0,&engine,8)||
        !lid_mi_read(g,engine,0x80,&world,8)||!lid_mi_read(g,world,0x60,&actors,8)||
        !lid_mi_read(g,actors,0,&first,8)||!lid_mi_read(g,first,0x714,&game,8)||
-       !lid_mi_read(g,game,0,&vt,8)||!lid_mi_read(g,vt,0xa98,&method,8)||method!=g->base+0x10b5c50||
-       !lid_mi_read(g,vt,0x880,&method,8)||method!=g->base+0x10b35a0||
+       !lid_mi_read(g,game,0,&vt,8)||!lid_mi_read(g,vt,0xa98,&method,8)||method!=g->base+0x10b4eb0||
+       !lid_mi_read(g,vt,0x880,&method,8)||method!=g->base+0x10b27e0||
        !lid_mi_read(g,game,0x844,&started,4)||!(started&0x08000000u)||
-       !lid_mi_read(g,game,0x7e8,&manager,8)||!lid_mi_read(g,manager,0,&vt,8)||vt!=g->base+0x210e040||
-       !lid_mi_read(g,g->base,0xf8a5390,&vt,8)||vt!=g->base+0x212e0e8||
-       !lid_mi_read(g,g->base,0xf8a5490,&vt,8)||vt!=g->base+0x212e0e8)return 0;
+       !lid_mi_read(g,game,0x7e8,&manager,8)||!lid_mi_read(g,manager,0,&vt,8)||vt!=g->base+0x210d320||
+       !lid_mi_read(g,g->base,0xf8a5390,&vt,8)||vt!=g->base+0x212d468||
+       !lid_mi_read(g,g->base,0xf8a5490,&vt,8)||vt!=g->base+0x212d468)return 0;
     *out=(LidMomokaInstallView){game,manager,g->base+0xf8a5390,g->base+0xf8a5490};return 1;
 }
 static int lid_mi_same(const LidMomokaInstallView*a,const LidMomokaInstallView*b){

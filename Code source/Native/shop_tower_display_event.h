@@ -71,7 +71,7 @@ static int lid_tde_prepare(LidTowerDisplayEvent*h,LidTowerAutoView*text,const Li
     h->text=text;h->ops=*ops;h->owner=text->queue->owner;
     const unsigned offsets[2]={0x368,0x3e8};h->wrappers[0]=(uintptr_t)lid_tde_info;h->wrappers[1]=(uintptr_t)lid_tde_disable;
     for(unsigned i=0;i<2;i++){
-        h->slots[i]=text->image+0x21e1550+offsets[i];h->original[i]=text->image+lid_tde_profiles[i].rva;
+        h->slots[i]=text->image+0x21e1760+offsets[i];h->original[i]=text->image+lid_tde_profiles[i].rva;
         uintptr_t current;
         if((h->slots[i]&7)||!m195_read(o,h->slots[i],0,&current,8)||current!=h->original[i]||
            !m195_read(o,h->original[i],0,actual,24)||!ops->resident(ops->context,h->wrappers[i]))return 0;

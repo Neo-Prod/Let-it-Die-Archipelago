@@ -10,7 +10,7 @@ typedef struct R94MaterialFrame {
 } R94MaterialFrame;
 static int r94_material_valid(const R94MaterialFrame*f){
  return f&&r15_context_valid(&f->context)&&f->sequence&&f->epoch&&f->slot<496&&f->unique>=0&&f->source_kind<=4&&
- f->ordinal>=1&&f->ordinal<=46&&r15_ascii(f->floor,16)&&r15_ascii(f->area,32)&&r15_ascii(f->rotation,16)&&
+ f->ordinal>=1&&f->ordinal<=R82_MATERIAL_COUNT&&r15_ascii(f->floor,16)&&r15_ascii(f->area,32)&&r15_ascii(f->rotation,16)&&
  r15_ascii(f->entity_id,96)&&r15_ascii(f->item_id,96)&&r22_map_floor(f->floor,f->area)&&
  r15_equal(f->rotation,"4HMA\0",5)&&r82_material_lookup(f->item_id)==f->ordinal;
 }
