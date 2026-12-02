@@ -21,8 +21,8 @@ static int lid_sg_game_current(void*context,uint64_t*out){
     if(!m195_read(&o,c->image,0x29759f0,&engine,8)||
        !m195_read(&o,engine,0x80,&world,8)||!m195_read(&o,world,0x60,&actors,8)||
        !m195_read(&o,actors,0,&first,8)||!m195_read(&o,first,0x714,&game,8)||
-       !m195_read(&o,game,0,&vt,8)||!m195_read(&o,vt,0xa98,&a,8)||a!=c->image+0x10b5c50||
-       !m195_read(&o,vt,0x880,&b,8)||b!=c->image+0x10b35a0||
+       !m195_read(&o,game,0,&vt,8)||!m195_read(&o,vt,0xa98,&a,8)||a!=c->image+0x10b4eb0||
+       !m195_read(&o,vt,0x880,&b,8)||b!=c->image+0x10b27e0||
        !m195_read(&o,game,0x844,&flags,4)||!(flags&0x08000000u)||
        !m195_read(&o,c->image,0x29759f0,&again,8)||again!=engine||
        !m195_read(&o,engine,0x80,&again,8)||again!=world||
@@ -34,7 +34,7 @@ static int lid_sg_root_prepare(LidShopMomokaGame*c,LidShopMomokaRoot*root,
     uint64_t game;
     if(!c||c->initialized||!root||root->current_game||!d||!d->prepared||
        !image||image>UINT64_MAX-0x29759f8||
-       d->adapter.prepared.native.original!=image+0x107cf80||
+       d->adapter.prepared.native.original!=image+0x107a370||
        !d->adapter.api.thread||d->adapter.api.thread()!=d->adapter.prepared.gate.owner)return 0;
     c->driver=d;c->image=image;c->initialized=1;
     if(!lid_sg_game_current(c,&game)){c->initialized=0;return 0;}

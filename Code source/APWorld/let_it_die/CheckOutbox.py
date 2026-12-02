@@ -180,7 +180,7 @@ class CheckOutbox:
         if type(event) is Visit:return self.record_visit(event)
         if type(event) is Chest:return self.record_chest(event)
         if type(event) is not Death or hexid(event.run)!=self.run:raise ValueError('foreign run')
-        hexid(event.event_id);integer(event.floor,1,40)
+        hexid(event.event_id);integer(event.floor,1,51)
         if type(event.classes) is not tuple or not 1<=len(event.classes)<=32 or any(type(c) is not str or not re.fullmatch(r'BrgPawn_[A-Za-z0-9_]+',c) for c in event.classes):raise ValueError('invalid classes')
         if type(event.accepted) is not bool or type(event.removing) is not bool or not area_for_floor(event.area,event.floor):raise ValueError('invalid event')
         if type(event.label) is not str or len(event.label)>96 or type(event.damage) is not str or len(event.damage)>128 or type(event.rotation) is not str or len(event.rotation)>32:raise ValueError('invalid event text')
@@ -220,7 +220,7 @@ class CheckOutbox:
         self._store(state);return tuple(result)
     def record_visit(self,event:Visit):
         if type(event) is not Visit or hexid(event.run)!=self.run:raise ValueError('foreign visit run')
-        hexid(event.event_id);integer(event.floor,1,40)
+        hexid(event.event_id);integer(event.floor,1,51)
         if not area_for_floor(event.area,event.floor) or type(event.rotation) is not str or len(event.rotation)>32:raise ValueError('invalid visit')
         payload=digest(asdict(event));old=self.state['events'].get(event.event_id)
         if old:
@@ -236,7 +236,7 @@ class CheckOutbox:
         self._store(state);return tuple(result)
     def record_chest(self,event:Chest):
         if type(event) is not Chest or hexid(event.run)!=self.run:raise ValueError('foreign chest run')
-        hexid(event.event_id);integer(event.floor,1,40)
+        hexid(event.event_id);integer(event.floor,1,51)
         if not area_for_floor(event.area,event.floor) or event.color not in ('Red','Silver','Gold'):raise ValueError('invalid chest')
         if type(event.rotation) is not str or len(event.rotation)>32:raise ValueError('invalid chest rotation')
         payload=digest(asdict(event));old=self.state['events'].get(event.event_id)

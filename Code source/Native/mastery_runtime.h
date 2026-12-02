@@ -72,16 +72,16 @@ static int mastery_native_structure(void*property){
 static int mastery_native_query(void*user,unsigned family,int*level,int*abp){
     BYTE out[28]={0};wchar_t id[11];RawFString input;LidFloorLayout*m=&g_mastery_meta.query;void**vt;
     if(family>=LID_MASTERY_FAMILIES||!user||!readable_range(user,0x58)||*(void**)((BYTE*)user+0x50)!=g_mastery_meta.userdata_class||
-       !m->function||!readable_range(m->function,0xf8)||*(void**)((BYTE*)m->function+0xf0)!=g_progress_event_exe+0x1034950)return 0;
+       !m->function||!readable_range(m->function,0xf8)||*(void**)((BYTE*)m->function+0xf0)!=g_progress_event_exe+0x1030360)return 0;
     vt=*(void***)user;
-    if(!vt||!readable_range(vt,0x818)||vt[0x810/8]!=g_progress_event_exe+0x156e2f0||!executable_ptr(g_progress_event_exe,vt[0x810/8]))return 0;
+    if(!vt||!readable_range(vt,0x818)||vt[0x810/8]!=g_progress_event_exe+0x156ef80||!executable_ptr(g_progress_event_exe,vt[0x810/8]))return 0;
     for(unsigned i=0;i<11;i++)id[i]=(wchar_t)lid_mastery_families[family][i];input=(RawFString){id,11,11};
     /* Same native backend/ABI as execGetMasterLevel. Avoid nested script VM
        dispatch inside AddExp; the getter copies the persisted28-byte row. */
     unsigned returned=((unsigned(WINAPI*)(void*,const RawFString*,void*))vt[0x810/8])(user,&input,out);
     int ok=returned==1&&mastery_native_family((RawFString*)out)==(int)family;
     if(ok){*abp=*(int*)(out+16);*level=*(int*)(out+20);ok=*level>=1&&*level<=20;}
-    RawFString*owned=(RawFString*)out;if(owned->data&&mastery_native_string(owned))((void(WINAPI*)(void*))(g_progress_event_exe+0xdfb60))(owned->data);
+    RawFString*owned=(RawFString*)out;if(owned->data&&mastery_native_string(owned))((void(WINAPI*)(void*))(g_progress_event_exe+0xdfc10))(owned->data);
     return returned==0?2:ok; /* A missing native record is not an earned mastery. */
 }
 static int mastery_native_emit(unsigned family,int level,int abp){
@@ -153,15 +153,15 @@ static int mastery_native_install(void*user){
     if(!user||!readable_range(user,0x58)||!lid_floor_function(user,"GetMasterLevel",names,types,widths,3,&m.query,&g_progress_event_ops)||
        !mastery_native_field(m.query.function,"MstLvl","StructProperty",28,&at,&property)||!mastery_native_structure(property)||
        !readable_range(m.query.function,0xf8)||!(*(unsigned*)((BYTE*)m.query.function+0xd0)&0x400)||
-       *(unsigned short*)((BYTE*)m.query.function+0xd4)||*(void**)((BYTE*)m.query.function+0xf0)!=g_progress_event_exe+0x1034950)return 0;
+       *(unsigned short*)((BYTE*)m.query.function+0xd4)||*(void**)((BYTE*)m.query.function+0xf0)!=g_progress_event_exe+0x1030360)return 0;
     m.userdata_class=*(void**)((BYTE*)user+0x50);m.get_exp=lid_event_find(user,"GetExp",&g_progress_event_ops);m.set_level=lid_event_find(user,"SetMasterLevel",&g_progress_event_ops);
     void*kernel=lid_find_module_ascii("kernel32.dll");if(!kernel||!g_win.GetLastError||!g_win.VirtualProtect||
        (g_mastery_error_set=(void(WINAPI*)(DWORD))lid_get_export(kernel,"SetLastError"))==0)return 0;
-    static const BYTE release_prefix[16]={0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x0d,0x70,0x40,0x73,0x02};
-    if(!readable_range(g_progress_event_exe+0xdfb60,16)||!lid_wire_equal(g_progress_event_exe+0xdfb60,release_prefix,16))return 0;
+    static const BYTE release_prefix[16]={0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x0d,0xc0,0x3f,0x73,0x02};
+    if(!readable_range(g_progress_event_exe+0xdfc10,16)||!lid_wire_equal(g_progress_event_exe+0xdfc10,release_prefix,16))return 0;
     g_mastery_meta=m;
-    if(!mastery_native_swap(m.set_level,0x1035300,mastery_set_exec,&g_mastery_set_original))return 0;
-    if(!mastery_native_swap(m.get_exp,0x107afa0,mastery_exp_exec,&g_mastery_exp_original)){
+    if(!mastery_native_swap(m.set_level,0x1030d40,mastery_set_exec,&g_mastery_set_original))return 0;
+    if(!mastery_native_swap(m.get_exp,0x10769f0,mastery_exp_exec,&g_mastery_exp_original)){
         DWORD protection,ignored;void**slot=(void**)((BYTE*)m.set_level+0xf0);
         if(g_win.VirtualProtect(slot,8,LID_MASTERY_READWRITE,&protection)){__atomic_store_n(slot,(void*)g_mastery_set_original,__ATOMIC_RELEASE);(void)g_win.VirtualProtect(slot,8,protection,&ignored);}return 0;
     }

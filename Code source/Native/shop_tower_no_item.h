@@ -23,13 +23,13 @@ static int lid_tni_prepare(LidTowerNoItem*h,LidTowerPayment*p,const M195Ops*memo
     static const uint8_t profiles[2][24]={
         {0x48,0x89,0x4c,0x24,8,0x57,0x48,0x83,0xec,0x30,0x48,0xc7,0x44,0x24,0x20,0xfe,0xff,0xff,0xff,0x48,0x89,0x5c,0x24,0x48},
         {0x48,0x89,0x4c,0x24,8,0x55,0x56,0x57,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x8d,0xac,0x24,0x30,0xf5,0xff,0xff}};
-    const uint32_t rvas[2]={0x136c0,0x12dc220};uint8_t actual[24];uintptr_t image=p->native.image;
+    const uint32_t rvas[2]={0x13540,0x12dc990};uint8_t actual[24];uintptr_t image=p->native.image;
     for(unsigned i=0;i<2;i++){
         if(!m195_read(memory,image,rvas[i],actual,24))return 0;
         for(unsigned j=0;j<24;j++)if(actual[j]!=profiles[i][j])return 0;
     }
     h->image=image;h->payment=p;h->ops=*ops;
-    h->original=(__typeof__(h->original))(image+0x12dc220);h->construct=(__typeof__(h->construct))(image+0x136c0);
+    h->original=(__typeof__(h->original))(image+0x12dc990);h->construct=(__typeof__(h->construct))(image+0x13540);
     h->prepared=1;return 1;
 }
 /* This is the identifier of an existing in-RAM payment record. The later
@@ -46,7 +46,7 @@ static LidTSString lid_tni_name(const LidTowerQueue*q,uint64_t token,wchar_t tex
    not a borrowed/shared engine FString. Caller/header/host stay resident. */
 static LidTSString*lid_tni_call(LidTowerNoItem*h,LidTSString*out,int uid,const wchar_t*item,uintptr_t caller){
     if(!h||!h->prepared){r299_note(10,1,0);return 0;} /* forbidden after any live publication */
-    if(caller!=h->image+0x115e18d){r299_note(10,2,0);return h->original(out,uid,item);}
+    if(caller!=h->image+0x115f6bd){r299_note(10,2,0);return h->original(out,uid,item);}
     uint64_t token=0;int status=h->ops.adopt(h->ops.context,uid,item,&token);
     r299_note(10,40+(unsigned)(status+1),token!=0);
     if(!status&&!token){r299_note(10,3,0);return h->original(out,uid,item);}

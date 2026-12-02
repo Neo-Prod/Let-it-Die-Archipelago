@@ -27,7 +27,7 @@ static int WINAPI mastery_retained_award(const void*enemy,const void*stage){
     uintptr_t caller=(uintptr_t)__builtin_return_address(0),base=g_mastery_retained_patch.base;
     /* Original native base calculator exactly once. Native callers apply skill
        rate, accumulate NEW awards, derive levels and save/project as usual. */
-    int xp=((int(WINAPI*)(const void*,const void*))(base+0x136b8b0))(enemy,stage);
+    int xp=((int(WINAPI*)(const void*,const void*))(base+0x136c000))(enemy,stage);
     DWORD error=g_win.GetLastError();unsigned mult=mastery_retained_multiplier(caller>=base?caller-base:0);
     int scaled=lid_mastery_scaled_xp(xp,mult,0);
     if(mult>1&&xp>0&&!__atomic_exchange_n(&g_mastery_retained_logged,1,__ATOMIC_RELAXED)){

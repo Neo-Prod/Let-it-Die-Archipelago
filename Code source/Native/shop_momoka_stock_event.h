@@ -19,7 +19,7 @@ static int lid_mse_native(const M195Ops*o,uint64_t list,uint64_t image,uint64_t*
     static const uint8_t prefix[24]={0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x57,0x48,0x83,0xec,0x20,0x48,0x8b,0x42,0x24,0x0f,0x57,0xc0,0x48,0x8b};
     uint8_t actual[24];uint64_t f,cls,flags,p,next,original,root,seen[128];
     uint32_t function_flags,extent,at[2]={0,0};uint16_t index,parms;unsigned count=0,found=0;
-    if(!out||!slot||!image||!m195_read(o,image,0xfeb430,actual,24))return 0;
+    if(!out||!slot||!image||!m195_read(o,image,0x1089740,actual,24))return 0;
     for(unsigned i=0;i<24;i++)if(actual[i]!=prefix[i])return 0;
     if(!m212_member(o,list,"BrgUIMenu_Base","StartWait",&f)||
        !m195_read(o,f,0x50,&cls,8)||!m195_named(o,cls,"Function")||
@@ -28,7 +28,7 @@ static int lid_mse_native(const M195Ops*o,uint64_t list,uint64_t image,uint64_t*
        !m195_read(o,f,0xd4,&index,2)||index||
        !m195_read(o,f,0x88,&extent,4)||extent>65536||
        !m195_read(o,f,0xe2,&parms,2)||parms<8||parms>extent||
-       !m195_read(o,f,0xf0,&original,8)||original!=image+0xfeb430||
+       !m195_read(o,f,0xf0,&original,8)||original!=image+0x1089740||
        f>UINT64_MAX-0xf0||((f+0xf0)&7)||!m195_read(o,f,0x80,&p,8))return 0;
     while(p){
         if(count==128)return 0;for(unsigned i=0;i<count;i++)if(seen[i]==p)return 0;seen[count++]=p;
@@ -51,7 +51,7 @@ static int lid_mse_prepare(LidMomokaStockEvent*h,LidMomokaLabelEvent*host,LidSho
        !lid_mse_script(&host->labels.root->memory,list,"SelectSkillList",&h->select)||
        !lid_mse_script(&host->labels.root->memory,list,"ResumeSelectSkillList",&h->resume)||h->select==h->resume||
        !lid_mse_native(&host->labels.root->memory,list,image,&h->function,&h->slot))return 0;
-    h->host=host;h->original=(uintptr_t)(image+0xfeb430);h->prepared=1;return 1;
+    h->host=host;h->original=(uintptr_t)(image+0x1089740);h->prepared=1;return 1;
 }
 static int lid_mse_scope(LidMomokaStockEvent*h,void*receiver,void*frame){
     const M195Ops*o=&h->host->labels.root->memory;uint64_t node,object,list;

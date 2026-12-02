@@ -78,19 +78,19 @@ static int lid_momoka_worker_entry(const LidMPOps*o,uintptr_t base,int exact_sha
 }
 static int lid_momoka_payment_prepare(LidMomokaPayment*out,uintptr_t base,int exact_sha,
                                      const LidMPOps*ops,const LidMPRow*rows,unsigned count){
-    static const unsigned char grant[5]={0xe8,0xf8,0x3d,0x1f,0};
-    static const unsigned char debit[5]={0xe8,0x95,0xba,0x1d,0};
+    static const unsigned char grant[5]={0xe8,0x28,0x2c,0x1f,0x00};
+    static const unsigned char debit[5]={0xe8,0x75,0xa2,0x1d,0x00};
     unsigned char bytes[5];uint64_t session,owner;
     if(!out||out->initialized||!base||base>UINTPTR_MAX-0xf8b509c||exact_sha!=1||!ops||
       !ops->session||!ops->thread||!ops->worker||!ops->admission||!ops->copy||!ops->receipt||!ops->uncertain||
       !rows||!count||count>128||ops->worker(ops->context)!=1||
       !(session=ops->session(ops->context))||!(owner=ops->thread(ops->context)))return 0;
-    if(!lid_mp_read(ops,base+0x1157413,bytes,5))return 0;
+    if(!lid_mp_read(ops,base+0x1158943,bytes,5))return 0;
     {unsigned same=1;for(unsigned i=0;i<5;i++)if(bytes[i]!=grant[i])same=0;
-     if(!same&&(!ops->owned_callsite||ops->owned_callsite(ops->context,base+0x1157413,grant,5)!=1))return 0;}
-    if(!lid_mp_read(ops,base+0x1157456,bytes,5))return 0;
+     if(!same&&(!ops->owned_callsite||ops->owned_callsite(ops->context,base+0x1158943,grant,5)!=1))return 0;}
+    if(!lid_mp_read(ops,base+0x1158986,bytes,5))return 0;
     {unsigned same=1;for(unsigned i=0;i<5;i++)if(bytes[i]!=debit[i])same=0;
-     if(!same&&(!ops->owned_callsite||ops->owned_callsite(ops->context,base+0x1157456,debit,5)!=1))return 0;}
+     if(!same&&(!ops->owned_callsite||ops->owned_callsite(ops->context,base+0x1158986,debit,5)!=1))return 0;}
     for(unsigned i=0;i<count;i++){
         if(!lid_mp_id(rows[i].skill,rows[i].units)||!rows[i].price||rows[i].price>0x7fffffff||rows[i].offer>=4096||
            rows[i].spirit_price||rows[i].recycle_price)return 0;
@@ -118,7 +118,7 @@ static int lid_momoka_payment_grant(LidMomokaPayment*s,uintptr_t caller,
                                    uintptr_t account,uintptr_t list,unsigned char flag){
     uint16_t skill[129];unsigned units=0;
     if(!s||!s->initialized)return LID_MP_NATIVE;
-    if(caller!=s->base+0x1157418)return LID_MP_NATIVE;
+    if(caller!=s->base+0x1158948)return LID_MP_NATIVE;
     if(!lid_mp_valid(s)||account!=s->account||flag!=1||s->active!=-1||
        !lid_mp_grant_id(s,list,skill,&units))return LID_MP_INVALID;
     for(unsigned i=0;i<s->count;i++)if(lid_mp_equal(skill,units,s->rows[i].skill,s->rows[i].units)){
@@ -130,11 +130,11 @@ static int lid_momoka_payment_grant(LidMomokaPayment*s,uintptr_t caller,
 static int lid_momoka_payment_before_debit(LidMomokaPayment*s,uintptr_t caller,
                    uintptr_t account,int amount,uintptr_t reason){
     LidMPMoney before;
-    if(!s||!s->initialized||caller!=s->base+0x115745b)return LID_MP_NATIVE;
+    if(!s||!s->initialized||caller!=s->base+0x115898b)return LID_MP_NATIVE;
     if(s->active<0)return LID_MP_NATIVE;
     if(!lid_mp_valid(s)||account!=s->account||s->ops.admission(s->ops.context)!=1||
        s->phase[s->active]!=LID_MP_GRANT||amount<1||
-       (unsigned)amount!=s->rows[s->active].price||reason!=s->base+0x2118650||
+       (unsigned)amount!=s->rows[s->active].price||reason!=s->base+0x2117920||
        !lid_mp_read(&s->ops,account+0xc,&before,sizeof(before))||
        before.free_money<amount||before.paid_money<0)return LID_MP_INVALID;
     unsigned i=(unsigned)s->active;s->phase[i]=LID_MP_DEBIT;

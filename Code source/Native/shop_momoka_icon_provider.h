@@ -36,7 +36,7 @@ static int lid_mip_prepare(LidMomokaIconProvider*p,LidMomokaLabels*b,uint64_t im
     static const uint8_t part_prefix[24]={0x48,0x8b,0xc4,0x55,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x8d,0x68,0x98,0x48,0x81,0xec,0x40,0x01,0,0,0x48};
     static const uint8_t skill_prefix[24]={0x48,0x8b,0xc4,0x56,0x57,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x83,0xec,0x50,0x48,0xc7,0x40,0xa8,0xfe,0xff,0xff,0xff,0x48};
     LidMomokaIconProvider v={0};uint64_t ui,item,enma,ignored;uint8_t bytes[24];
-    if(!p||p->ready||!verified||!b||!image||image>UINT64_MAX-0x2005bd8||
+    if(!p||p->ready||!verified||!b||!image||image>UINT64_MAX-0x2005028||
        !lid_mip_ui(b,&ui,&v.ui_class))return 0;
     const M195Ops*o=&b->root->memory;
     if(!lid_ml_field(o,ui,"BrgUIManagerBase","mItemIconManager","ObjectProperty",8,&v.item)||
@@ -45,11 +45,11 @@ static int lid_mip_prepare(LidMomokaIconProvider*p,LidMomokaLabels*b,uint64_t im
        !m195_named(o,v.item_class,"BrgUIResource_ItemIconManager")||
        !m195_read(o,ui,v.enma,&enma,8)||!m195_read(o,enma,0x50,&v.enma_class,8)||
        !m195_named(o,v.enma_class,"BrgUIResource_EnmaMenuImageManager")||
-       !lid_mip_manager(o,ui,v.item,v.item_class,image+0x2005910,image+0xc37bd0,&ignored)||
-       !lid_mip_manager(o,ui,v.enma,v.enma_class,image+0x2004f50,image+0xc41f60,&ignored)||
-       !m195_read(o,image,0xc37bd0,bytes,24))return 0;
+       !lid_mip_manager(o,ui,v.item,v.item_class,image+0x2004d60,image+0xc37980,&ignored)||
+       !lid_mip_manager(o,ui,v.enma,v.enma_class,image+0x20043a0,image+0xc41d10,&ignored)||
+       !m195_read(o,image,0xc37980,bytes,24))return 0;
     for(unsigned i=0;i<24;i++)if(bytes[i]!=part_prefix[i])return 0;
-    if(!m195_read(o,image,0xc41f60,bytes,24))return 0;
+    if(!m195_read(o,image,0xc41d10,bytes,24))return 0;
     for(unsigned i=0;i<24;i++)if(bytes[i]!=skill_prefix[i])return 0;
     v.labels=b;v.image=image;v.ready=1;*p=v;return 1;
 }
@@ -72,18 +72,18 @@ static int lid_mip_get(LidMomokaIconProvider*p,uint64_t location,uint64_t*out){
     M197StringHeader input={(uint64_t)(uintptr_t)key,(int32_t)units+1,(int32_t)units+1};
     const M195Ops*o=&p->labels->root->memory;uint64_t result;
     if(kind==2){
-        if(!lid_mip_manager(o,ui,p->enma,p->enma_class,p->image+0x2004f50,p->image+0xc41f60,&manager))return LID_MIP_REFUSED;
-        result=((LidMomokaSkillImage)(uintptr_t)(p->image+0xc41f60))((void*)(uintptr_t)manager,&input,2);
+        if(!lid_mip_manager(o,ui,p->enma,p->enma_class,p->image+0x20043a0,p->image+0xc41d10,&manager))return LID_MIP_REFUSED;
+        result=((LidMomokaSkillImage)(uintptr_t)(p->image+0xc41d10))((void*)(uintptr_t)manager,&input,2);
     }else{
-        if(!lid_mip_manager(o,ui,p->item,p->item_class,p->image+0x2005910,p->image+0xc37bd0,&manager))return LID_MIP_REFUSED;
-        result=((LidMomokaPartImage)(uintptr_t)(p->image+0xc37bd0))((void*)(uintptr_t)manager,&input,0,0,0);
+        if(!lid_mip_manager(o,ui,p->item,p->item_class,p->image+0x2004d60,p->image+0xc37980,&manager))return LID_MIP_REFUSED;
+        result=((LidMomokaPartImage)(uintptr_t)(p->image+0xc37980))((void*)(uintptr_t)manager,&input,0,0,0);
     }
     /* Native methods may allocate/request resources. Recheck current UI after
        return, and require exact native Stream type/vtable before exposing it.
        Never free/unroot a borrowed manager-owned image on a refusal. */
     uint64_t vt,image_cls;
     if(!result||!lid_mip_ui(p->labels,&again,&after_cls)||again!=ui||after_cls!=cls||
-       !m195_read(o,result,0,&vt,8)||vt!=p->image+0x1ff1e70||
+       !m195_read(o,result,0,&vt,8)||vt!=p->image+0x1ff12c0||
        !m195_read(o,result,0x50,&image_cls,8)||!m195_named(o,image_cls,"BrgUIImage_Stream"))return LID_MIP_REFUSED;
     *out=result;return LID_MIP_NATIVE;
 }

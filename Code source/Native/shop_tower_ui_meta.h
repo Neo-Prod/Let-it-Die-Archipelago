@@ -79,15 +79,15 @@ static int lid_tum_array(const M195Ops*o,uint64_t owner,const char*name,uint32_t
 /* 0 WAIT only for NULL native class caches; -1 malformed/current owner conflict;
    1 ready. WAIT does no member walk and publishes no partial metadata. */
 static int lid_tum_prepare(LidTowerUiMeta*out,const M195Ops*memory,uint64_t image){
-    if(!out||out->ready||!memory||!memory->copy||!memory->name_is||!image||image>UINT64_MAX-0xfd1dc58)return -1;
+    if(!out||out->ready||!memory||!memory->copy||!memory->name_is||!image||image>UINT64_MAX-0xfd1dc78)return -1;
     LidTowerUiMeta b={0};b.memory=*memory;b.image=image;const M195Ops*o=&b.memory;
-    if(!m195_read(o,image,0xfd1dc50,&b.shop_class,8)||!m195_read(o,image,0xfd1d9f0,&b.window_class,8)||
-       !m195_read(o,image,0xfd1dad8,&b.item_class,8))return -1;
+    if(!m195_read(o,image,0xfd1dc70,&b.shop_class,8)||!m195_read(o,image,0xfd1da60,&b.window_class,8)||
+       !m195_read(o,image,0xfd1daf8,&b.item_class,8))return -1;
     if(!b.shop_class||!b.window_class||!b.item_class)return 0;
     if(!lid_tum_class(o,b.shop_class,"BrgUIMenu_ShopBase")||!lid_tum_class(o,b.window_class,"BrgUIHUD_SystemWindow")||
        !lid_tum_class(o,b.item_class,"BrgUIMenuPart_ItemSelect"))return -1;
     static const uint8_t prefix[24]={0x48,0x89,0x5c,0x24,0x08,0x57,0x48,0x83,0xec,0x20,0x48,0xff,0x42,0x24,0x48,0x8b,0x42,0x24,0x49,0x8b,0xf8,0x80,0x38,0x41};
-    const unsigned exec[2]={0x1012a70,0x103a320};uint8_t bytes[24];
+    const unsigned exec[2]={0x1010080,0xff1ad0};uint8_t bytes[24];
     for(unsigned i=0;i<2;i++){
         if(!m195_read(o,image,exec[i],bytes,24))return -1;
         for(unsigned j=0;j<24;j++)if(bytes[j]!=prefix[j])return -1;

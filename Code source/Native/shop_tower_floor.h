@@ -78,7 +78,7 @@ static int lid_tf_prefix(const LidTowerFloor*h){
         {0x48,0x8b,0xc4,0x55,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x8b,0xec,0x48,0x83,0xec,0x70,0x48,0xc7,0x45,0xb0,0xfe},
         {0x48,0x3b,0xca,0x0f,0x84,0xed,0,0,0,0x53,0x55,0x56,0x57,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x83,0xec,0x30,0x48},
         {0x40,0x56,0x57,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x83,0xec,0x30,0x48,0xc7,0x44,0x24,0x20,0xfe,0xff,0xff,0xff,0x48,0x89}};
-    static const unsigned rva[3]={0x11fd1a0,0xe07fe0,0xe38590};uint8_t bytes[24];
+    static const unsigned rva[3]={0x11fe520,0xe07a00,0xe37b10};uint8_t bytes[24];
     for(unsigned i=0;i<3;i++){
         if(!lid_tf_read(h,h->image,rva[i],bytes,24))return 0;
         for(unsigned j=0;j<24;j++)if(bytes[j]!=expected[i][j])return 0;
@@ -87,19 +87,19 @@ static int lid_tf_prefix(const LidTowerFloor*h){
 static int lid_tf_prepare(LidTowerFloor*h,uintptr_t image,unsigned goal,uint32_t owner,const LidTFOps*ops){
     if(!h||h->prepared||h->active||h->busy||h->stopped||h->original||
        h->temporary.data||h->temporary.count||h->temporary.capacity||
-       !ops||!image||image>UINTPTR_MAX-0x11fd1b8||!owner||
+       !ops||!image||image>UINTPTR_MAX-0x11fe538||!owner||
        goal<10||goal>40||goal%10||!ops->verified_build||!ops->read||!ops->writable||
        !ops->owned_original||!ops->thread||!ops->error_get||!ops->error_set||!ops->admit||
        ops->thread(ops->context)!=owner||ops->verified_build(ops->context,image)!=1)return 0;
     h->ops=*ops;h->image=image;h->goal=goal;h->owner=owner;
     if(!lid_tf_prefix(h))return 0;
-    h->clone=(LidTFClone)(image+0xe07fe0);h->clear=(LidTFClear)(image+0xe38590);
+    h->clone=(LidTFClone)(image+0xe07a00);h->clear=(LidTFClear)(image+0xe37b10);
     h->prepared=1;return 1;
 }
 static int lid_tf_bind_original(LidTowerFloor*h,LidTFOriginal original){
     if(!h||!h->prepared||h->original||h->active||!original||
        h->ops.thread(h->ops.context)!=h->owner||
-       h->ops.owned_original(h->ops.context,h->image+0x11fd1a0,(uintptr_t)original,15)!=1)return 0;
+       h->ops.owned_original(h->ops.context,h->image+0x11fe520,(uintptr_t)original,15)!=1)return 0;
     __atomic_store_n(&h->original,original,__ATOMIC_RELEASE);return 1;
 }
 /* Resident host storage starts zeroed. No retries after an abnormal native call.

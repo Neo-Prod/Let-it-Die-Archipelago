@@ -187,7 +187,7 @@ static int lid_pxe_grant_id(LidShopPurchaseExec*h,uintptr_t list,uint16_t skill[
 }
 static void lid_pxe_grant_at(LidShopPurchaseExec*h,void*account,void*list,unsigned char flag,uintptr_t caller){
     unsigned incoming=h->dispatch->tls.error_get(h->dispatch->tls.context);uint16_t skill[129];unsigned units=0,offer=0;
-    if(caller!=h->dispatch->hooks->base+0x1157418||
+    if(caller!=h->dispatch->hooks->base+0x1158948||
        (uintptr_t)account!=h->dispatch->hooks->base+0xf8b5088||flag!=1){
         h->dispatch->tls.error_set(h->dispatch->tls.context,incoming);h->dispatch->grant(account,list,flag);return;
     }
@@ -220,7 +220,7 @@ suppressed:h->dispatch->tls.error_set(h->dispatch->tls.context,incoming);
 static unsigned char lid_pxe_debit_at(LidShopPurchaseExec*h,void*account,int amount,
     const uint16_t*reason,const uint16_t*detail,uintptr_t caller){
     unsigned incoming=h->dispatch->tls.error_get(h->dispatch->tls.context);
-    if(caller!=h->dispatch->hooks->base+0x115745b){
+    if(caller!=h->dispatch->hooks->base+0x115898b){
         h->dispatch->tls.error_set(h->dispatch->tls.context,incoming);return h->dispatch->debit(account,amount,reason,detail);
     }
     if(__atomic_load_n(&h->poisoned,__ATOMIC_ACQUIRE)){
@@ -279,7 +279,7 @@ static int lid_pxe_prepare(LidShopPurchaseExec*h,LidMomokaDispatch*d,LidShopPurc
        !raw||!raw->copy||!yield||!language_handler||d->handler!=(void*)d->hooks->handler_original||
        d->hooks->handler_wrapper!=(uintptr_t)lid_pxe_handler||d->hooks->calls[0].wrapper!=(uintptr_t)lid_pxe_grant||
        d->hooks->calls[1].wrapper!=(uintptr_t)lid_pxe_debit||
-       !lid_mh_read(d->hooks,d->hooks->base+0x2112e18,&reject,8)||reject!=d->hooks->base+0x10fd3b0||
+       !lid_mh_read(d->hooks,d->hooks->base+0x2112138,&reject,8)||reject!=d->hooks->base+0x10fdfa0||
        !lid_master_scan_guard_init(language_handler))return 0;
     h->dispatch=d;h->ui=ui;h->bridge=ui->bridge;h->metadata=metadata;h->json=*json;h->raw=*raw;h->yield=yield;
     h->original=(void*)d->hooks->handler_original;h->reject=(void*)reject;

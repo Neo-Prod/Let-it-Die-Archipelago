@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "mastery_identity.h"
+#include "hazama_map_ids.h"
 enum {R15_SIZE=1024,R15_EVENT=1,R15_ACK=2,R15_FAULT=3,R39_VISIT=4,R72_CHEST=5};
 typedef struct R15Context {uint32_t pid,client_pid;uint64_t birth;uint8_t nonce[16],run[32],config[32],writer[16];} R15Context;
 typedef struct R15Frame {
@@ -14,7 +15,7 @@ typedef struct R15Frame {
 static const uint8_t r15_magic[8]={'L','I','D','K','I','L','0','1'};
 /* Byte sequence below is the analyzed executable digest, not a hash
    derived from compiler/model ABI. Kept explicit for C/Python cross-check. */
-static const uint8_t r15_build[32]={0x6c,0xfa,0xdb,0xba,0x9d,0xa3,0xe2,0xf3,0xb3,0xa4,0x46,0x31,0x94,0xd2,0x47,0xa5,0x0d,0x25,0x37,0xa3,0xad,0x70,0x41,0x74,0x73,0x0a,0x0b,0xbf,0x89,0x9e,0x42,0xca};
+static const uint8_t r15_build[32]={0x76,0x2e,0x91,0xf8,0xf1,0x6e,0x2f,0x36,0xf2,0xc4,0x76,0x31,0x92,0x36,0x50,0xe8,0x53,0xc4,0x4a,0x88,0x1e,0x38,0x01,0x63,0xdf,0xd8,0x32,0x13,0xc1,0x9f,0x90,0x1d};
 static void r15_zero(void*p,size_t n){uint8_t*b=p;while(n--)*b++=0;}
 static void r15_copy(void*d,const void*s,size_t n){uint8_t*a=d;const uint8_t*b=s;while(n--)*a++=*b++;}
 static int r15_equal(const void*a,const void*b,size_t n){const uint8_t*x=a,*y=b;while(n--)if(*x++!=*y++)return 0;return 1;}
@@ -43,6 +44,7 @@ static int r16_mask_valid(const R15Frame*f){
 }
 /* Inputs must have passed bounded canonical ASCII validation. */
 static unsigned r22_map_floor(const char*floor,const char*area){
+    if(floor[0]=='H')return r351_map_floor(floor,area);
     static const char prefixes[4][4]={"MET","ARC","AMS","RFT"};unsigned block=4;
     for(unsigned i=0;i<4;i++)if(r15_equal(floor,prefixes[i],3)){block=i;break;}
     if(block==4||!r15_equal(floor+3,"_FLR_",5)||floor[8]<'0'||floor[8]>'1'||floor[9]<'0'||floor[9]>'9'||floor[10])return 0;

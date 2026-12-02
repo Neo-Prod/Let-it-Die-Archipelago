@@ -8,10 +8,10 @@ typedef struct R296Policy {
     uint8_t patch[2][5];unsigned protection[2];
 } R296Policy;
 static R296Policy g_r296_policy;
-static const unsigned r296_sites[2]={0x1361db5,0x11f1580};
+static const unsigned r296_sites[2]={0x13626b5,0x11f2a90};
 static const uint8_t r296_original[2][10]={
-    {0xe8,0x16,0xae,0xf6,0xff,0xe8,0xa1,0x48,0x8e,0xff},
-    {0xe8,0x3b,0xf1,0x05,0x00,0x8b,0xf0,0x8b,0x0d,0x43}};
+    {0xe8,0xd6,0xab,0xf6,0xff,0xe8,0x51,0x3d,0x8e,0xff},
+    {0xe8,0x3b,0xe0,0x05,0x00,0x8b,0xf0,0x8b,0x0d,0x33}};
 static int r296_live(R296Policy*p){
     R26Transport*t=&g_checks_delivery;
     return __atomic_load_n(&p->active,__ATOMIC_ACQUIRE)&&p->host&&
@@ -33,14 +33,14 @@ static int r296_equal(R296Policy*p,const uint16_t*value,const uint16_t*expected)
 }
 static uint8_t r296_minutes(const uint16_t*key,int64_t*out){
     R296Policy*p=&g_r296_policy;R267Tower*h=p->host;
-    uint8_t result=((LidTowerConstRead)((uintptr_t)h->parent->image+0x12ccbd0))(key,out);
+    uint8_t result=((LidTowerConstRead)((uintptr_t)h->parent->image+0x12cd290))(key,out);
     uint32_t error=r267_error(h);
     if(result&&out&&r296_live(p)&&r296_equal(p,key,(const uint16_t*)L"SHOP_APPEARANCE_TIME"))*out=1;
     r267_error_set(h,error);return result;
 }
 static int32_t r296_rate(const uint16_t*rotation,const uint16_t*floor,const uint16_t*area){
     R296Policy*p=&g_r296_policy;R267Tower*h=p->host;
-    int32_t result=((LidTowerAppearanceRead)((uintptr_t)h->parent->image+0x12506c0))(rotation,floor,area);
+    int32_t result=((LidTowerAppearanceRead)((uintptr_t)h->parent->image+0x1250ad0))(rotation,floor,area);
     uint32_t error=r267_error(h);
     if(result>=-1&&result<=100&&r296_live(p)&&r296_equal(p,rotation,(const uint16_t*)L"4HMA")){
         for(unsigned i=0;i<p->count;i++)if(r296_equal(p,floor,p->floors[i])&&r296_equal(p,area,p->areas[i])){result=100;break;}

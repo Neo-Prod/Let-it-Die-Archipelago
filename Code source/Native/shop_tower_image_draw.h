@@ -14,15 +14,15 @@ static int lid_tid_hud(const M195Ops*o,uint64_t hud,uint64_t expected_class,uint
     uint64_t cls,vt,method;
     if(!hud||hud>UINT64_MAX-0x58||!m195_read(o,hud,0x50,&cls,8)||
        (expected_class&&cls!=expected_class)||!m195_read(o,hud,0,&vt,8)||
-       !m195_read(o,vt,0x7e0,&method,8)||method!=image+0xc13a10)return 0;
+       !m195_read(o,vt,0x7e0,&method,8)||method!=image+0xc13790)return 0;
     *out=cls;return 1;
 }
 static int lid_tid_prepare(LidTowerImageDraw*h,LidTowerAPImage*ap,uint64_t hud){
     static const uint8_t prefix[24]={0x48,0x8b,0xc4,0xf3,0x0f,0x11,0x50,0x18,0xf3,0x0f,0x11,0x48,0x10,0x57,0x41,0x57,0x48,0x81,0xec,0x88,0x01,0x00,0x00,0x48};
     LidTowerImageDraw v={0};uint8_t bytes[24];uint64_t cls,next,seen[32];unsigned n=0,found=0;
-    if(!h||h->prepared||!lid_tai_live(ap)||ap->phase!=3||ap->image>UINT64_MAX-0xc13a28)return 0;
+    if(!h||h->prepared||!lid_tai_live(ap)||ap->phase!=3||ap->image>UINT64_MAX-0xc137a8)return 0;
     const M195Ops*o=ap->ops.memory;
-    if(!lid_tid_hud(o,hud,0,ap->image,&v.hud_class)||!m195_read(o,ap->image,0xc13a10,bytes,24))return 0;
+    if(!lid_tid_hud(o,hud,0,ap->image,&v.hud_class)||!m195_read(o,ap->image,0xc13790,bytes,24))return 0;
     for(unsigned i=0;i<24;i++)if(bytes[i]!=prefix[i])return 0;
     cls=v.hud_class;
     while(cls){
@@ -34,7 +34,7 @@ static int lid_tid_prepare(LidTowerImageDraw*h,LidTowerAPImage*ap,uint64_t hud){
     /* Exact primary/blueprint-overlay draw CALLs. A later owning wrapper can
        distinguish them without changing carrier IDs/private DB names or
        assuming the first arbitrary draw in a panel is its main image. */
-    const uint32_t sites[4]={0x14c8a3a,0x14c8b14,0x14c6053,0x14c6108};
+    const uint32_t sites[4]={0x14c99aa,0x14c9a84,0x14c6fc3,0x14c7078};
     static const uint8_t call[7]={0x41,0xff,0x90,0x68,0x02,0x00,0x00};
     for(unsigned i=0;i<4;i++){
         if(!m195_read(o,ap->image,sites[i],bytes,7))return 0;
@@ -50,7 +50,7 @@ static int lid_tid_prepare(LidTowerImageDraw*h,LidTowerAPImage*ap,uint64_t hud){
    binding. lane 0=ItemSelect grid; lane 1=ItemMiniPanel item renderer. */
 static unsigned lid_tid_site(const LidTowerImageDraw*h,uintptr_t caller,unsigned lane){
     if(!h||!h->prepared||lane>1)return 0;
-    uint64_t primary=lane?0x14c605a:0x14c8a41,overlay=lane?0x14c610f:0x14c8b1b;
+    uint64_t primary=lane?0x14c6fca:0x14c99b1,overlay=lane?0x14c707f:0x14c9a8b;
     if(caller==h->ap->image+primary)return 1;
     return caller==h->ap->image+overlay?2:0;
 }
@@ -60,7 +60,7 @@ static int lid_tid_stream_identity(LidTowerImageDraw*h,uint64_t object){
     uint64_t cls,vt;int32_t map,image_map;
     if(!object||object>UINT64_MAX-0xcc||
        !m195_read(h->ap->ops.memory,object,0x50,&cls,8)||cls!=h->ap->stream_class||
-       !m195_read(h->ap->ops.memory,object,0,&vt,8)||vt!=h->ap->image+0x1ff1e70||
+       !m195_read(h->ap->ops.memory,object,0,&vt,8)||vt!=h->ap->image+0x1ff12c0||
        !m195_read(h->ap->ops.memory,object,h->map,&map,4)||map!=-1||
        !m195_read(h->ap->ops.memory,object,h->image_map,&image_map,4)||image_map!=-1)return 0;
     return 1;
@@ -86,7 +86,7 @@ static int lid_tid_draw(LidTowerImageDraw*h,uint64_t hud,uint64_t source,uint64_
        !m195_read(h->ap->ops.memory,source,h->pos_x,&px,4)||px < -8192||px>8192||
        !m195_read(h->ap->ops.memory,source,h->pos_y,&py,4)||py < -8192||py>8192)return 0;
     float left=x+(float)px,top=y+(float)py;
-    ((LidTowerExtImage)(uintptr_t)(h->ap->image+0xc13a10))((void*)(uintptr_t)hud,
+    ((LidTowerExtImage)(uintptr_t)(h->ap->image+0xc13790))((void*)(uintptr_t)hud,
         left,top,left+(float)w,top+(float)height,(void*)(uintptr_t)replacement,horizontal,vertical);
     return 1;
 }

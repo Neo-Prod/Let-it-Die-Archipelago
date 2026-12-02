@@ -673,10 +673,10 @@ LOCATION_NAME_GROUPS['Tubers'] = set(TUBER_LOCATIONS)
 
 CHEST_LOCATIONS = {}
 for color_index, color in enumerate(CheckCatalogue.CHEST_COLORS):
-    for zone_index, zone in enumerate(SCREAMER_ZONES):
+    for zone_index, zone in enumerate((*SCREAMER_ZONES,'41-50')):
         for ordinal in range(1, CheckCatalogue.CHEST_CAP + 1):
             name = f'{color} Chest {zone} #{ordinal:04d}'
-            code = CheckCatalogue.CHEST_BASE + color_index * 4000 + zone_index * 1000 + ordinal
+            code = CheckCatalogue.chest_code(color_index,zone_index,ordinal)
             CHEST_LOCATIONS[name] = LetItDieLocationData(code, 'chest', zone, f'{color}|{zone}|{ordinal}')
 ALL_DECLARED_LOCATIONS.update(CHEST_LOCATIONS)
 location_name_to_id.update({name: data.code for name, data in CHEST_LOCATIONS.items()})
@@ -701,7 +701,11 @@ def build_check_catalogue(world):
                                 if world.hater_catalogue_version>=5 else None,
                                 minimum_screamer_checks_per_band=int(world.options.minimum_screamer_checks_per_band.value)
                                 if getattr(world,'generation_schema',2)>=2 else 0,
-                                mastery_checks=MasteryCatalogue.checks(world.mastery_policy))
+                                mastery_checks=MasteryCatalogue.checks(world.mastery_policy),
+                                hazama_quota=int(world.options.tengoku_hater_checks.value)if world.options.goal.value>=51 else 0,
+                                upper_resources=world.hazama_schema>=2,
+                                tengoku_policy=Tengoku.policy(world.options),
+                                upper_visits=bool(world.tengoku_visit_schema))
     result['item_count'] = world.generated_item_count
     result['filler_count'] = max(0, len(result['checks']) + shop_count - world.generated_item_count)
     return result
@@ -710,7 +714,7 @@ def build_check_catalogue(world):
 # Reserve every possible stable material check ID; active quotas choose a subset.
 from .MaterialCatalogue import build as build_material_locations, CAP as MATERIAL_CAP
 MATERIAL_LOCATIONS={}
-for check in build_material_locations(40,MATERIAL_CAP,MATERIAL_CAP,MATERIAL_CAP):
+for check in build_material_locations(451,MATERIAL_CAP,MATERIAL_CAP,MATERIAL_CAP):
     MATERIAL_LOCATIONS[check.name]=LetItDieLocationData(check.code,'material','Materials',f'{check.tag}|{check.ordinal}')
 if set(location_name_to_id.values()) & {d.code for d in MATERIAL_LOCATIONS.values()}:raise ValueError('Material ID collision')
 ALL_DECLARED_LOCATIONS.update(MATERIAL_LOCATIONS)
@@ -737,3 +741,34 @@ if set(location_name_to_id.values()) & {d.code for d in MASTERY_LOCATIONS.values
 ALL_DECLARED_LOCATIONS.update(MASTERY_LOCATIONS)
 location_name_to_id.update({n:d.code for n,d in MASTERY_LOCATIONS.items()})
 LOCATION_NAME_GROUPS['Mastery']=set(MASTERY_LOCATIONS)
+
+
+# New addresses are reserved without altering any existing generated catalogue.
+from .Hazama import data as _hazama_data,hater_code as _hater_code,HATER_CAP
+HAZAMA_VISITS={r['name']+' - Visit':LetItDieLocationData(r['code'],'room_visit','41-50',r['floor_id']+'|'+r['area'])for r in _hazama_data()['rooms']}
+HAZAMA_HATERS={f'Hater 41-50 #{i:04d}':LetItDieLocationData(_hater_code(i),'hazama_hater','41-50',str(i))for i in range(1,HATER_CAP+1)}
+ROOM_VISIT_LOCATIONS.update(HAZAMA_VISITS)
+for _table in (HAZAMA_VISITS,HAZAMA_HATERS):
+    if set(location_name_to_id.values())&{d.code for d in _table.values()}:raise ValueError('Hazama location ID collision')
+    ALL_DECLARED_LOCATIONS.update(_table)
+    location_name_to_id.update({name:row.code for name,row in _table.items()})
+LOCATION_NAME_GROUPS['41-50 Visits']=set(HAZAMA_VISITS)
+LOCATION_NAME_GROUPS['41-50 Haters']=set(HAZAMA_HATERS)
+
+# Stable upper-band declarations; no per-room Hater or visit checks above50.
+from . import Tengoku
+TENGOKU_LOCATIONS={}
+for row in Tengoku.checks(451,dict(schema=1,hater=1000,Red=1000,Silver=1000,Gold=1000,chance=25,pity=False)):
+    TENGOKU_LOCATIONS[row['name']]=LetItDieLocationData(row['code'],row['kind'],Tengoku.band_name(row['zone']-5),str(row['ordinal']))
+if set(location_name_to_id.values())&{d.code for d in TENGOKU_LOCATIONS.values()}:raise ValueError('Tengoku location ID collision')
+ALL_DECLARED_LOCATIONS.update(TENGOKU_LOCATIONS)
+location_name_to_id.update({n:d.code for n,d in TENGOKU_LOCATIONS.items()})
+LOCATION_NAME_GROUPS['Tengoku']=set(TENGOKU_LOCATIONS)
+
+# Declare per-floor visits separately from the first50-floor route geometry.
+TENGOKU_VISITS={row['name']:LetItDieLocationData(row['code'],'room_visit','Tengoku',
+    f"HVN_FLR_{row['floor']-50:04d}|{row['area']}")for row in Tengoku.visits(451)}
+if set(location_name_to_id.values())&{d.code for d in TENGOKU_VISITS.values()}:raise ValueError('Tengoku visit ID collision')
+ALL_DECLARED_LOCATIONS.update(TENGOKU_VISITS)
+location_name_to_id.update({n:d.code for n,d in TENGOKU_VISITS.items()})
+LOCATION_NAME_GROUPS['Tengoku Visits']=set(TENGOKU_VISITS)

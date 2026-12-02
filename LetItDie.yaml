@@ -1,9 +1,9 @@
-# LET IT DIE Archipelago - Version 1.3
-
+# LET IT DIE Archipelago - Version 1.4
 name: Player{number}
-description: LET IT DIE Archipelago Version 1.3 - complete default configuration
+description: LET IT DIE Archipelago Version 1.4 - complete default configuration
 game: LET IT DIE
 LET IT DIE:
+
   # A system that can move progression earlier, to try and prevent the player from getting stuck
   # and bored early.
   # 
@@ -90,6 +90,21 @@ LET IT DIE:
   # Range: 0..20
   starting_rage_gauge: 0
 
+  # The minimum amount of progress required for the HP, STM, STR, DEX, VIT, LUK stats in total is different compared to the goal
+  # Max Sharp <= 20 
+  # Jackson <= 80
+  # Crowley <= 110
+  # Taro Gunkayama <= 140
+  # Floor 51 <= 170
+  # Floor 101 <= 180
+  # Floor 151 <= 190
+  # Floor 201 <= 200
+  # Floor 251 <= 210
+  # Floor 301 <= 230
+  # Floor 351 <= 240
+  # Floor 401 <= 250
+  # Floor 451 <= 250
+
   # Number of Progressive HP items placed in the item pool.
   # Range: 0..44
   progressive_hp_quantity: 30
@@ -126,29 +141,18 @@ LET IT DIE:
   # Range: 0..44
   progressive_rage_gauge_quantity: 6
 
-  # HP gained for each Progressive HP item.
-  # Range: 0..100000
-  progressive_hp_increase: 300
-
-  # STM gained for each Progressive STM item.
-  # Range: 0..10000
-  progressive_stm_increase: 5
-
-  # STR gained for each Progressive STR item.
-  # Range: 0..10000
-  progressive_str_increase: 6
-
-  # DEX gained for each Progressive DEX item.
-  # Range: 0..10000
-  progressive_dex_increase: 6
-
-  # VIT gained for each Progressive VIT item.
-  # Range: 0..10000
-  progressive_vit_increase: 3
-
-  # Luck gained for each Progressive Luck item.
-  # Range: 0..10000
-  progressive_luck_increase: 2
+  # Direct gains per received progressive, NOT percentages.
+  # Receipt bands: 1-4, 5-9, 10-14, 15-19, 20-24, 25-29, 30-34, 35-39, 40-44.
+  # Each gain is added to the previous total.
+  # All six rows of nine gains are mandatory; empty tables are not allowed.
+  # The chosen stats currently allow for a slightly easier progression than the original game.
+  progressive_stat_gains:
+    hp:   [30, 50, 100, 400, 800, 1200, 1000, 1000, 1000]
+    stm:  [3, 3, 3, 3, 3, 3, 3, 3, 3]
+    str:  [4, 5, 6, 8, 9, 12, 20, 20, 20]
+    dex:  [4, 5, 6, 8, 9, 12, 20, 20, 20]
+    vit:  [3, 3, 4, 4, 4, 4, 8, 8, 8]
+    luck: [1, 1, 1, 1, 2, 2, 2, 3, 3]
 
   # Death Bag capacity gained per Progressive Death Bag item.
   # Range: 0..100
@@ -161,20 +165,6 @@ LET IT DIE:
   # Rage Gauge capacity gained per Progressive Rage Gauge item.
   # Range: 0..20
   progressive_rage_gauge_increase: 1
-
-  # Percent chance for an eligible Screamer kill to complete the next
-  # pending Screamer location in the current 10-floor zone.
-  # Range: 1..100
-  screamer_check_chance: 50
-
-  # Guarantee a Screamer check after ceil(100 / screamer_check_chance)
-  # eligible kills without a check. Any check resets the counter.
-  # Counters persist separately for each ten-floor band. Default: enabled.
-  screamer_pity: true
-
-  # Minimum Screamer check locations in each ten-floor band (0..2500).
-  # Extra locations are filled with KC items. Chance and pity still apply.
-  minimum_screamer_checks_per_band: 100
 
   # Filler probabilities: these three percentages must add up to 100.
   kill_coins_2000_percentage: 70
@@ -199,6 +189,20 @@ LET IT DIE:
   # in the same tier both keep their own receipt. This is not the number of
   # progressive copies per family, nor the item's star rarity.
   # Range: 1..9
+  # The minimum tier required is different compared to the goal
+  # Max Sharp <= 2 
+  # Jackson <= 3
+  # Crowley <= 4
+  # Taro Gunkayama <= 5
+  # Floor 51 <= 6
+  # Floor 101 <= 6
+  # Floor 151 <= 6
+  # Floor 201 <= 7
+  # Floor 251 <= 8
+  # Floor 301 <= 9
+  # Floor 351 <= 9
+  # Floor 401 <= 9
+  # Floor 451 <= 9
   maximum_equipment_tier: 6
 
   # Extra upgrades between PDF milestones: 0..4 (default 0).
@@ -213,16 +217,29 @@ LET IT DIE:
   group_armor_sets: true
 
   # Final boss. Checks above this boss's floor are excluded.
-  # Choices: max_sharp, jackson, crowley, taro_gunkanyama
+  # Choices: max_sharp, jackson, crowley, taro_gunkanyama, floor_51, floor_101, floor_151, floor_201, floor_251, floor_301, floor_351, floor_401, floor_451
   goal: taro_gunkanyama
-
   # Require one Progressive Floor for each numbered ascent within a ten-floor band.
   # The 10->11, 20->21, 30->31 and 40->41 transitions remain exempt.
   progressive_floor: false
 
   # Quantity when enabled. Minimum by goal 10F/20F/30F/40F: 9/18/27/36.
   # Extra copies have no effect after all required floors are unlocked.
-  progressive_floor_quantity: 60
+  progressive_floor_quantity: 50
+
+  # Percent chance for an eligible Screamer kill to complete the next
+  # pending Screamer location in the current 10-floor zone.
+  # Range: 1..100
+  screamer_check_chance: 50
+
+  # Guarantee a Screamer check after ceil(100 / screamer_check_chance)
+  # eligible kills without a check. Any check resets the counter.
+  # Counters persist separately for each ten-floor band. Default: enabled.
+  screamer_pity: true
+
+  # Minimum Screamer check locations in each ten-floor band (0..2500).
+  # Extra locations are filled with KC items. Chance and pity still apply.
+  minimum_screamer_checks_per_band: 100
 
   # Scratch Checks Per Version
   # Range: 0..1000
@@ -251,8 +268,9 @@ LET IT DIE:
   # Chest opening checks per ten-floor band up to the selected goal.
   # Each color accepts 0..1000 checks. Zero disables that color.
   # Tracker logic uses placed room chests only; actual enemy-dropped chests count.
+  # These chest quotas also apply to floors41-50 with goal floor_51 or higher.
   red_chest_checks: 30
-  silver_chest_checks: 15
+  silver_chest_checks: 15  
   gold_chest_checks: 3
 
   # Checks per ordinary material type and star rank (Aluminum, Iron, Copper,
@@ -264,6 +282,8 @@ LET IT DIE:
   rare_material_checks: 2
   # Checks per faction metal type and rank, up to 4 stars and the chosen goal.
   # Set any of these three quantities to 0 to disable its checks.
+  # Includes Purple (5-star) metals at floor_51, Orange (6-star) at floor_101,
+  # and Platinum (7-star) at floor_151 or higher. Special44CE metals are excluded.
   faction_metal_checks: 1
 
   # Replace Momoka KC decals and tower merchant stock with AP purchases.
@@ -272,10 +292,25 @@ LET IT DIE:
   shop_sanity: true
 
   # Multiply weapon mastery XP earned by defeating enemies (1..100).
-  mastery_xp_multiplier: 1
+  mastery_xp_multiplier: 10
   # Add checks for mastery families available through this run's progressives.
   mastery_sanity: false
   # Checks per family (1..20), evenly spaced; level20 always included.
   mastery_checks: 20
   # Include fist mastery checks (also maximum level20).
-  mastery_include_fists: true
+  mastery_include_fists: false
+
+  # Repeatable Hater checks in floors41-50, active with goal floor_51 or higher.
+  # Other goals retain their existing checks and ignore these three options.
+  tengoku_hater_checks: 100
+  tengoku_hater_check_chance: 50
+  # Guarantee a check after ceil(100/chance) eligible Hater deaths; reset on success.
+  tengoku_hater_pity: true
+
+  # Tengoku goals: floor_101, floor_151, floor_201, floor_251, floor_301,
+  # floor_351, floor_401, floor_451. Each quota applies independently per 50 floors.
+  # Hater chance/pity reuse the 41+ controls above; streaks are independent.
+  tengokumon_hater_checks: 200
+  tengokumon_red_chest_checks: 60
+  tengokumon_silver_chest_checks: 30
+  tengokumon_gold_chest_checks: 15

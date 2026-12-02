@@ -222,9 +222,9 @@ static void r257_labels_tick(R254Momoka*r){
     g_lid_mle_prepare_status=(LidMomokaPrepareStatus){100,0,0};
     if(!m195_read(&r->root.memory,database,0x50,&dbcls,8)||
        !m195_read(&r->root.memory,menu,0x50,&menucls,8)||
-       !r254_verified(r)||!r254_executable(r,(uintptr_t)r->image+0x10483c0)||
-       !r254_executable(r,(uintptr_t)r->image+0x19c40)||
-       !r254_executable(r,(uintptr_t)r->image+0x140260)||
+       !r254_verified(r)||!r254_executable(r,(uintptr_t)r->image+0x10462f0)||
+       !r254_executable(r,(uintptr_t)r->image+0x19870)||
+       !r254_executable(r,(uintptr_t)r->image+0x13ffd0)||
        !lid_mle_prepare(h,(uintptr_t)r->image,&r->root,d,menucls,dbcls)){
         const LidMomokaPrepareStatus*s=&g_lid_mle_prepare_status;
         if(s->stage!=g_r286_label_stage||s->member!=g_r286_label_member||s->waiting!=g_r286_label_wait){
@@ -277,7 +277,7 @@ static void r258_stock_tick(R254Momoka*r){
     if(r->stock_state||r->labels_state!=1)return;
     LidMomokaStockEvent*h=&r->stock;uint32_t error=r254_error(r);
     r->stock_state=-1; /* a single cold attempt; no repeated menu scans */
-    if(!r257_labels_live(r)||!r254_executable(r,(uintptr_t)r->image+0xfeb430)||
+    if(!r257_labels_live(r)||!r254_executable(r,(uintptr_t)r->image+0x1089740)||
        !lid_mse_prepare(h,&r->labels,&g_checks_delivery.shop_bridge,(uintptr_t)r->image)){
         log_ascii("AP SHOPSANITY R258: stock view admission refused; purchase gate retained.");
         r254_error_set(r,error);return;

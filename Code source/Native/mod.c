@@ -227,9 +227,9 @@ static int g_v22_title_locked;
 
 /* V0.27: no visual/logical bridge. The engine owns mSelectIndex directly:
    vanilla buttons remain 0..3 and AP is index 4. */
-/* V0.45: BrgUIMenu_Title.mMenuEntries is proven for this executable at +0x3D0.
+/* R371: BrgUIMenu_Title.mMenuEntries is statically located at +0x3C8 (historical V0.45: +0x3D0).
    Never rediscover it by scanning UObject memory. */
-static size_t g_v26_menu_offset=0x3D0;
+static size_t g_v26_menu_offset=0x3C8;
 static int g_v26_offset_known=1;
 static unsigned g_v26_title_generation;
 
@@ -595,7 +595,7 @@ static void log_candidate_array(size_t offset,RawArray*a){
 
 static int scan_object_for_title(void*self,const char*reason){
     /* V0.45: legacy CommonTop2 generic memory discovery is permanently disabled.
-       Title recognition is handled only by the fixed BrgUIMenu_Title +0x3D0 probe. */
+       Title recognition is handled only by the fixed BrgUIMenu_Title +0x3C8 probe. */
     (void)self;
     (void)reason;
     return 0;
@@ -1296,22 +1296,22 @@ static int scan_direct_title_object(void*self){
     if(!self)return 0;
 
     /* V0.45 deterministic title recognition.
-       The V0.40 runtime proved mMenuEntries == self + 0x3D0 on this build.
+       R371 package and native base-size proof place mMenuEntries at self + 0x3C8.
        Probe exactly that one descriptor and validate the exact four vanilla
        title strings. There is no UObject scan and no offset discovery path. */
-    a=(RawArray*)((BYTE*)self+0x3D0);
+    a=(RawArray*)((BYTE*)self+0x3C8);
     if(!readable_range(a,sizeof(RawArray)))return 0;
     if(!is_v26_vanilla_title_array(a))return 0;
 
     if(!discovery_logged){
-        log_ascii("V0.45: exact BrgUIMenu_Title recognized at fixed mMenuEntries offset +0x3D0.");
-        log_candidate_array(0x3D0,a);
+        log_ascii("V0.45: exact BrgUIMenu_Title recognized at fixed mMenuEntries offset +0x3C8.");
+        log_candidate_array(0x3C8,a);
         discovery_logged=1;
     }
 
-    g_v26_menu_offset=0x3D0;
+    g_v26_menu_offset=0x3C8;
     g_v26_offset_known=1;
-    return inject_direct_title(self,a,0x3D0);
+    return inject_direct_title(self,a,0x3C8);
 }
 
 
@@ -1398,7 +1398,7 @@ static int v26_prepare_title_for_base_tick(void*self){
 
     /* Only while no live title is locked do we search for a new/reused exact
        title instance.  After the first discovery this is one cached offset
-       fixed +0x3D0 signature probe with no discovery scan. */
+       fixed +0x3C8 signature probe with no discovery scan. */
     if(scan_direct_title_object(self))return 1;
     return 0;
 }
@@ -1494,6 +1494,7 @@ typedef struct V074RuntimeConfig {
     int rage_gauge_quantity;
     int max_levels;
     int player_only_stats;
+    LidStatGains stat_gains;
 } V074RuntimeConfig;
 
 static V074RuntimeConfig g_v074_cfg;
@@ -1746,7 +1747,7 @@ static void v076_get_active_capacity_levels(int*skill_level,int*bag_level,int*ra
     if(rage_level)*rage_level=rage;
 }
 
-/* Uses LET IT DIE's own native TArray<int> grow helper (RVA 0x79e820) to
+/* Uses LET IT DIE's own native TArray<int> grow helper (RVA 0x5bd5c0) to
    resize the skill-slot list exactly as GetBodyDetail itself does.  Shrinking
    only changes Num; growing is delegated to the game's allocator/reallocator. */
 static int v076_set_skill_slot_array(void*out_detail,int desired){
@@ -1760,7 +1761,7 @@ static int v076_set_skill_slot_array(void*out_detail,int desired){
     if(desired>a->num){
         exe=lid_find_module_ascii("BrgGame-Steam.exe");
         if(!exe)return 0;
-        add_items=(NativeIntArrayAddFn)((BYTE*)exe+0x79e820);
+        add_items=(NativeIntArrayAddFn)((BYTE*)exe+0x5bd5c0);
         if(!executable_ptr(exe,(void*)add_items))return 0;
         delta=desired-a->num;
         add_items(a,delta);
@@ -1886,7 +1887,7 @@ static void* v076_find_database_object(void){
     StaticFindObjectFn find_object;
     unsigned i;
     if(!exe)return 0;
-    find_object=(StaticFindObjectFn)((BYTE*)exe+0x16cc00);
+    find_object=(StaticFindObjectFn)((BYTE*)exe+0x16cab0);
     if(!executable_ptr(exe,(void*)find_object))return 0;
     for(i=0;i<sizeof(names)/sizeof(names[0]);i++){
         void*object=find_object(0,(void*)(LONG_PTR)-1,names[i],0);
@@ -1958,11 +1959,11 @@ static int r61_install_level_xp_hook(void){
         return 0;
     }
     vt=g_v076_database_vtable;
-    if(vt!=(void**)(exe+0x20b3840)||!readable_range(vt,0x368)){
+    if(vt!=(void**)(exe+0x20b2700)||!readable_range(vt,0x368)){
         r62_level_xp_report(2,"AP LEVEL XP R62: refused; database table identity/readability mismatch.");
         return 0;
     }
-    if(vt[0x360/sizeof(void*)]!=(void*)(exe+0xfd3580)||!executable_ptr(exe,vt[0x360/sizeof(void*)])){
+    if(vt[0x360/sizeof(void*)]!=(void*)(exe+0xfd2790)||!executable_ptr(exe,vt[0x360/sizeof(void*)])){
         r62_level_xp_report(4,"AP LEVEL XP R62: refused; original GetBodyLvlExp target mismatch.");
         return 0;
     }
@@ -2005,8 +2006,8 @@ static int r75_install_level_bloodnium_hook(void){
     if(!g_v076_body_detail_hook_ready||!g_v076_database_vtable){
         r75_level_bloodnium_report(1,"AP LEVEL BLOODNIUM R75: waiting for verified BodyDetail database table.");return 0;
     }
-    void**vt=g_v076_database_vtable;void*expected=exe+0xfd3490;
-    if(vt!=(void**)(exe+0x20b3840)||!readable_range(vt,0x370)||
+    void**vt=g_v076_database_vtable;void*expected=exe+0xfd26a0;
+    if(vt!=(void**)(exe+0x20b2700)||!readable_range(vt,0x370)||
        __atomic_load_n(&vt[0x368/sizeof(void*)],__ATOMIC_ACQUIRE)!=expected||!executable_ptr(exe,expected)||
        !readable_range(expected,16)||lid_memcmp(expected,signature,16)||!g_win.VirtualProtect){
         r75_level_bloodnium_report(2,"AP LEVEL BLOODNIUM R75: refused; verified table/getter signature mismatch.");return 0;
@@ -2308,6 +2309,9 @@ static int v074_parse_runtime_config(const char*buf,size_t got){
     if(c.skill_slots_quantity>maxq)maxq=c.skill_slots_quantity;
     if(c.rage_gauge_quantity>maxq)maxq=c.rage_gauge_quantity;
     if(maxq>44)return 0;
+    if(!lid_sg_parse_json(buf,got,&c.stat_gains))return 0;
+    if(c.stat_gains.schema&&!c.player_only_stats)return 0;
+    if(c.stat_gains.schema)log_ascii("LID_STAT_GAINS_v1");
     c.max_levels=1+maxq;
     c.valid=1;
     g_v074_cfg=c;
@@ -2340,14 +2344,14 @@ static int result_status_and_slot(const wchar_t*path,char*slot_key,size_t slot_c
 static int copy_file_direct(const wchar_t*src,const wchar_t*dst){HANDLE in_h,out_h;DWORD got=0,wrote=0,off;if(!g_win.CreateFileW||!g_win.ReadFile||!g_win.WriteFile||!g_win.CloseHandle)return 0;in_h=g_win.CreateFileW(src,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,0,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,0);if(in_h==INVALID_HANDLE_VALUE)return 0;out_h=g_win.CreateFileW(dst,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);if(out_h==INVALID_HANDLE_VALUE){g_win.CloseHandle(in_h);return 0;}for(;;){got=0;if(!g_win.ReadFile(in_h,g_release_copy_buffer,sizeof(g_release_copy_buffer),&got,0)){g_win.CloseHandle(out_h);g_win.CloseHandle(in_h);return 0;}if(!got)break;off=0;while(off<got){wrote=0;if(!g_win.WriteFile(out_h,g_release_copy_buffer+off,got-off,&wrote,0)||!wrote){g_win.CloseHandle(out_h);g_win.CloseHandle(in_h);return 0;}off+=wrote;}}g_win.CloseHandle(out_h);g_win.CloseHandle(in_h);return 1;}
 static int build_release_paths(void){game_dir(g_release_save_path,1000);lid_wappend(g_release_save_path,1000,L"\\Archipelago\\slots\\");if(!append_ascii_wide(g_release_save_path,1000,g_release_slot_key))return 0;lid_wappend(g_release_save_path,1000,L"\\brggame.sav");lid_memcpy(g_release_backup_path,g_release_save_path,(lid_wcslen(g_release_save_path)+1)*sizeof(wchar_t));lid_wappend(g_release_backup_path,1000,L".releasebak");return 1;}
 /* Finds the live BrgUserData object in all UE3 packages; used only after AP authentication. */
-static void* find_live_brg_userdata(void){void*exe=lid_find_module_ascii("BrgGame-Steam.exe");StaticFindObjectFn find_object;DWORD i;if(!exe)return 0;find_object=(StaticFindObjectFn)((BYTE*)exe+0x16cc00);if(!executable_ptr(exe,(void*)find_object))return 0;for(i=0;i<16;i++){wchar_t name[64];void*object;void**vt;NativeUserDataBool is_loaded;lid_memcpy(name,L"BrgUserData_",(lid_wcslen(L"BrgUserData_")+1)*sizeof(wchar_t));append_dec_w(name,64,i);object=find_object(0,(void*)(LONG_PTR)-1,name,0);if(!object)continue;if(!readable_range(object,sizeof(void*)))continue;vt=*(void***)object;if(!vt||!readable_range(vt,0x290))continue;is_loaded=(NativeUserDataBool)vt[0x270/sizeof(void*)];if(!is_loaded||!executable_ptr(exe,(void*)is_loaded))continue;if(is_loaded(object)>0)return object;}return 0;}
+static void* find_live_brg_userdata(void){void*exe=lid_find_module_ascii("BrgGame-Steam.exe");StaticFindObjectFn find_object;DWORD i;if(!exe)return 0;find_object=(StaticFindObjectFn)((BYTE*)exe+0x16cab0);if(!executable_ptr(exe,(void*)find_object))return 0;for(i=0;i<16;i++){wchar_t name[64];void*object;void**vt;NativeUserDataBool is_loaded;lid_memcpy(name,L"BrgUserData_",(lid_wcslen(L"BrgUserData_")+1)*sizeof(wchar_t));append_dec_w(name,64,i);object=find_object(0,(void*)(LONG_PTR)-1,name,0);if(!object)continue;if(!readable_range(object,sizeof(void*)))continue;vt=*(void***)object;if(!vt||!readable_range(vt,0x290))continue;is_loaded=(NativeUserDataBool)vt[0x270/sizeof(void*)];if(!is_loaded||!executable_ptr(exe,(void*)is_loaded))continue;if(is_loaded(object)>0)return object;}return 0;}
 
 
 
 /* V0.82 fixes the Death Bag list at the exact native source used by the live
    Death Bag menu.  Static analysis of BrgGame-Steam.exe proves this chain:
      BrgUIMenu_DeathBag::TickASync
-       -> BrgUIMenuPart_ItemSelect::AddUnitForDeathBag (RVA 0x14bb3e0)
+       -> BrgUIMenuPart_ItemSelect::AddUnitForDeathBag (RVA 0x14bc350)
        -> AddUnitFromDeathBag
        -> ABrgCommonPawn_CustomCharaNative::GetPossessionItem (vtable +0x8C0)
    The GetPossessionItem call returns a TArray whose elements are 0x72c bytes;
@@ -2401,10 +2405,10 @@ static int progress_reload_delivery_ready(void);
 static int r45_bag_player_scope(void*self){
     BYTE*exe=lid_find_module_ascii("BrgGame-Steam.exe");BYTE*pawn;
     if(!exe||!self||!g_ap_mode_active||!g_v074_cfg.valid||
-       !readable_range(self,8)||*(void**)self!=exe+0x20b0190||
+       !readable_range(self,8)||*(void**)self!=exe+0x20af070||
        !readable_range((BYTE*)self+0x284,8))return 0;
     pawn=*(BYTE**)((BYTE*)self+0x284);
-    return pawn&&readable_range(pawn,8)&&*(void**)pawn==exe+0x21bdc70&&
+    return pawn&&readable_range(pawn,8)&&*(void**)pawn==exe+0x21bd350&&
         readable_range(pawn+0x17f8,8)&&*(void**)(pawn+0x17f8)==self;
 }
 /* A preserved overflow is not extra capacity: only expose existing objects
@@ -2458,21 +2462,21 @@ static int checks_material_early_install(void*);
 static int r40_install_bag_space_guard(void*common){
     BYTE*exe=lid_find_module_ascii("BrgGame-Steam.exe");void**vt;void*previous=0;int size_changed=0;
     if(!exe||!common||!readable_range(common,8))return 0;vt=*(void***)common;
-    if(vt!=(void**)(exe+0x20b0190)||!readable_range(vt,0x8e0))return 0;
-    if((vt[0x8c8/8]!=exe+0xfa3ac0&&vt[0x8c8/8]!=(void*)r45_get_bag_size)||
-       (vt[0x8d8/8]!=exe+0xfa3b00&&vt[0x8d8/8]!=(void*)r40_get_bag_space))return 0;
+    if(vt!=(void**)(exe+0x20af070)||!readable_range(vt,0x8e0))return 0;
+    if((vt[0x8c8/8]!=exe+0xfa2f20&&vt[0x8c8/8]!=(void*)r45_get_bag_size)||
+       (vt[0x8d8/8]!=exe+0xfa2f60&&vt[0x8d8/8]!=(void*)r40_get_bag_space))return 0;
     if(vt[0x8c8/8]==(void*)r45_get_bag_size&&vt[0x8d8/8]==(void*)r40_get_bag_space)
         return g_r45_bag_size_original&&g_r40_bag_space_original;
-    if(!executable_ptr(exe,exe+0xfa3ac0)||!executable_ptr(exe,exe+0xfa3b00))return 0;
-    __atomic_store_n(&g_r45_bag_size_original,(R40BagSpaceFn)(exe+0xfa3ac0),__ATOMIC_RELEASE);
-    __atomic_store_n(&g_r40_bag_space_original,(R40BagSpaceFn)(exe+0xfa3b00),__ATOMIC_RELEASE);
+    if(!executable_ptr(exe,exe+0xfa2f20)||!executable_ptr(exe,exe+0xfa2f60))return 0;
+    __atomic_store_n(&g_r45_bag_size_original,(R40BagSpaceFn)(exe+0xfa2f20),__ATOMIC_RELEASE);
+    __atomic_store_n(&g_r40_bag_space_original,(R40BagSpaceFn)(exe+0xfa2f60),__ATOMIC_RELEASE);
     if(vt[0x8c8/8]!=(void*)r45_get_bag_size){
         if(!v076_write_vtable_slot(&vt[0x8c8/8],(void*)r45_get_bag_size,&previous))return 0;
         size_changed=1;
     }
     if(vt[0x8d8/8]!=(void*)r40_get_bag_space&&
        !v076_write_vtable_slot(&vt[0x8d8/8],(void*)r40_get_bag_space,&previous)){
-        if(size_changed)v076_write_vtable_slot(&vt[0x8c8/8],exe+0xfa3ac0,&previous);
+        if(size_changed)v076_write_vtable_slot(&vt[0x8c8/8],exe+0xfa2f20,&previous);
         return 0;
     }
 #if LID_MATERIAL_CAPABILITY_ENABLED && LID_CHECKS_DELIVERY_ENABLED && LID_CHECKS_DIAGNOSTIC_ENABLED
@@ -2482,7 +2486,7 @@ static int r40_install_bag_space_guard(void*common){
     return 1;
 }
 /* Trims the exact 0x72c-byte possession/UI entry array produced for the live
-   Death Bag menu.  The native remove helper at RVA 0xfb8cf0 invokes the proper
+   Death Bag menu.  The native remove helper at RVA 0xfb83a0 invokes the proper
    destructors for every discarded entry and updates TArray::Num itself. */
 static void WINAPI v082_pawn_get_possession_item(void*self,RawArray*out_items,
                                                   int a,int b,int c,int d,int e){
@@ -2510,7 +2514,7 @@ static void WINAPI v082_pawn_get_possession_item(void*self,RawArray*out_items,
 
     exe=lid_find_module_ascii("BrgGame-Steam.exe");
     if(!exe)return;
-    remove_entries=(V082RemovePossessionEntriesFn)((BYTE*)exe+0xfb8cf0);
+    remove_entries=(V082RemovePossessionEntriesFn)((BYTE*)exe+0xfb83a0);
     if(!executable_ptr(exe,(void*)remove_entries))return;
     remove_entries(out_items,target,before-target);
 
@@ -2578,12 +2582,12 @@ static int v082_install_add_unit_for_deathbag_hook(void){
     };
     if(g_v082_add_unit_hook_ready)return 1;
     if(!g_ap_mode_active||!g_v074_cfg.valid||!exe)return 0;
-    target=(BYTE*)exe+0x14bb3e0;
+    target=(BYTE*)exe+0x14bc350;
     if(!executable_ptr(exe,target))return 0;
     if(!hook_install(&h_v082_add_unit_for_deathbag,target,(void*)v082_add_unit_for_deathbag,prefix,sizeof(prefix)))return 0;
     g_v082_add_unit_for_deathbag_original=(V082AddUnitForDeathBagFn)h_v082_add_unit_for_deathbag.trampoline;
     g_v082_add_unit_hook_ready=1;
-    log_ascii("V0.82 DEATH BAG: exact ItemSelect::AddUnitForDeathBag RVA 0x14bb3e0 hook installed.");
+    log_ascii("V0.82 DEATH BAG: exact ItemSelect::AddUnitForDeathBag RVA 0x14bc350 hook installed.");
     return 1;
 }
 
@@ -2619,12 +2623,12 @@ static int R157_READ_NAME(rage_player_objects)(void*exe,BYTE**out_pawn,BYTE**out
     game=*(BYTE**)(first+0x714);
     if(!game||!readable_range(game,0x8c4))return 0;
     vt=*(void***)game;
-    if(!vt||!readable_range(vt,0x888)||vt[0x880/sizeof(void*)]!=(BYTE*)exe+0x10b35a0)return 0;
+    if(!vt||!readable_range(vt,0x888)||vt[0x880/sizeof(void*)]!=(BYTE*)exe+0x10b27e0)return 0;
     pawn=*(BYTE**)(game+0x8bc);
     if(!pawn||!readable_range(pawn+0x17f8,sizeof(void*)))return 0;
     common=*(BYTE**)(pawn+0x17f8);
     if(!common||!readable_range(common,0x29c))return 0;
-    if(*(void**)common!=(BYTE*)exe+0x20b0190||*(BYTE**)(common+0x284)!=pawn)return 0;
+    if(*(void**)common!=(BYTE*)exe+0x20af070||*(BYTE**)(common+0x284)!=pawn)return 0;
     if(!v074_skill_fstring_matches(common+0x294,"BAL"))return 0;
     *out_pawn=pawn;*out_common=common;
     return 1;
@@ -2694,7 +2698,7 @@ static void WINAPI rage_get_body_status(void*out,void*levels,RawFString*type,int
 static int rage_install_body_status_hook(void*exe){
     static const BYTE prefix[]={0x48,0x8b,0xc4,0x57,0x41,0x56,0x41,0x57,
                                0x48,0x81,0xec,0x30,0x01,0x00,0x00};
-    BYTE*target=(BYTE*)exe+0xfa2ea0;
+    BYTE*target=(BYTE*)exe+0xfa2300;
     if(g_rage_body_status_ready)return 1;
     if(!exe||!executable_ptr(exe,target))return 0;
     if(!hook_install(&h_rage_body_status,target,(void*)rage_get_body_status,prefix,sizeof(prefix))){
@@ -2706,7 +2710,7 @@ static int rage_install_body_status_hook(void*exe){
     }
     g_rage_body_status_original=(NativeRageBodyStatusFn)h_rage_body_status.trampoline;
     g_rage_body_status_ready=1;
-    log_ascii("AP RAGE: player GetBodyStatus capacity hook installed at RVA 0xfa2ea0.");
+    log_ascii("AP RAGE: player GetBodyStatus capacity hook installed at RVA 0xfa2300.");
     return 1;
 }
 
@@ -2821,11 +2825,12 @@ static void progress_config_from_runtime(LidCharacterConfig* out){
         g_v074_cfg.dex_quantity,g_v074_cfg.vit_quantity,g_v074_cfg.luk_quantity,
         g_v074_cfg.death_bag_quantity,g_v074_cfg.skill_slots_quantity,g_v074_cfg.rage_gauge_quantity};
     int i;for(i=0;i<9;i++){out->tracks[i][0]=start[i];out->tracks[i][1]=step[i];out->tracks[i][2]=cap[i];}
+    out->stat_gains=g_v074_cfg.stat_gains;
 }
 /* Initializes codecs, crypto and fixed-file adapters only. No file is opened,
    no offer is published and the legacy watcher is NOT stopped here. */
 static int progress_prepare_host(void){
-    char json[384];BYTE digest[32],nonce[16];size_t length,i;void* bcrypt;void* kernel;void* algorithm=0;
+    char json[1024];BYTE digest[32],nonce[16];size_t length,i;void* bcrypt;void* kernel;void* algorithm=0;
     LidCngOpen open;LidCngHash hash;LidCngClose close;LidCngRandom random;
     LidBridgeIoOps io_ops;LidCharacterHostOps host_ops;LONG status;unsigned pid;
     if(g_progress_prepare_state)return g_progress_prepare_state>0;
@@ -2944,13 +2949,13 @@ static int r21_install_current_chara_hook(BYTE*exe,void*userdata){
     void**vt;
     if(!exe||!userdata||!readable_range(userdata,sizeof(void*)))return 0;
     vt=*(void***)userdata;
-    if(vt!=(void**)(exe+0x21fb700)||!readable_range(vt,0x1138)||
-       vt[0x1130/8]!=exe+0x156ab10)return 0;
+    if(vt!=(void**)(exe+0x21fb830)||!readable_range(vt,0x1138)||
+       vt[0x1130/8]!=exe+0x156b7a0)return 0;
     if(g_r21_get_chara_slot){
         if(vt+0x510/8!=g_r21_get_chara_slot||*g_r21_get_chara_slot!=(void*)r21_get_chara)return 0;
         g_r21_userdata=userdata;return 1;
     }
-    if(vt[0x510/8]!=exe+0x1569930)return 0;
+    if(vt[0x510/8]!=exe+0x156a5c0)return 0;
     g_r21_get_current_body=(NativeUserDataPtr)vt[0x1130/8];
     g_r21_userdata=userdata;
     /* v076 publishes the original before changing the slot protection/write. */
@@ -2993,7 +2998,7 @@ static int progress_reload_attach_override(BYTE*exe,LidReloadAttachOverride*out)
 #if LID_SHOP_FEATURE_ENABLED
     Hook*h=&shop_hooks[0];unsigned state=(unsigned)__atomic_load_n(&shop_install_state,__ATOMIC_ACQUIRE);
     if(state){
-        if(state!=1||!out||shop_exe!=exe||h->target!=exe+0x26b350||h->size!=16||
+        if(state!=1||!out||shop_exe!=exe||h->target!=exe+0x26aa30||h->size!=16||
            !h->trampoline||(void*)shop_original_set!=h->trampoline||
            !readable_range(h->trampoline,30)||lid_memcmp(h->original,h->trampoline,16))return -1;
         out->detour=(void*)shop_set_object;out->trampoline=h->trampoline;return 1;
@@ -3100,6 +3105,9 @@ static void mastery_native_boundary(DWORD owner);
 #include "shop_momoka_runtime.h"
 #if LID_PLAYER_STATS_ENABLED
 #include "player_stat_runtime.h"
+#endif
+#if LID_TENGOKU_TRAVEL_ENABLED
+#include "tengoku_travel_runtime.h"
 #endif
 static void v070_sync_runtime_character_impl(int is_title){
     void*exe;
@@ -3297,6 +3305,9 @@ static void v070_sync_runtime_character_impl(int is_title){
 #if LID_MASTERY_ENABLED
         mastery_native_boundary(g_checks_diag.owner);
 #endif
+#if LID_TENGOKU_TRAVEL_ENABLED
+        lid_travel_boundary(g_checks_diag.owner);
+#endif
         progress_profile_record(LID_PROFILE_TRANSACTION,profile_mark);
     }
 }
@@ -3379,7 +3390,7 @@ static int install_savedata_dir_hook(void){
     };
     if(h_savedata_dir.target)return 1;
     if(!exe)return 0;
-    target=(BYTE*)exe+0x1101f90;
+    target=(BYTE*)exe+0x1102c00;
     if(!hook_install(&h_savedata_dir,target,(void*)hk_savedata_dir,prefix,sizeof(prefix)))return 0;
     g_savedata_dir_original=(NativeSavedataDirFn)h_savedata_dir.trampoline;
     return 1;
@@ -3634,7 +3645,7 @@ static void v037_handle_ap_selection_latch(void){
 static void WINAPI hk_title_base_tick(void*self,void*frame,void*result){
     int is_title;
 
-    /* V0.52: recognize the title using exactly one fixed +0x3D0 probe. */
+    /* R371: recognize the title using exactly one fixed +0x3C8 probe. */
     is_title=v26_prepare_title_for_base_tick(self);
 
     /* V0.70: route the AP slot, then keep watching Chara/Body across native Game Start. */
@@ -3908,7 +3919,7 @@ static int install_hooks(void){
 
     g_exec_title_base_confirm=(ExecFunction)h_title_base_confirm.trampoline;
 
-    log_ascii("V0.52 title hooks installed (fixed +0x3D0 title probe; AP bridge wait is off the UE3 game thread).");
+    log_ascii("V0.52 title hooks installed (fixed +0x3C8 title probe; AP bridge wait is off the UE3 game thread).");
     return 1;
 }
 static DWORD WINAPI worker(LPVOID x){

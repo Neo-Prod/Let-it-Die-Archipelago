@@ -14,7 +14,7 @@ static int m214_prepare_impl(M214Driver*d,uint64_t image,uint64_t game,uint32_t 
  unsigned char actual[12];uint64_t field,cls,database;uint32_t size,dim,offset;
  M195Ops o={0};if(!d)return 0;o=(M195Ops){&d->adapter,m213_copy,m213_name};
  if(d->prepared||!session||!session(session_context)||!image||image>UINT64_MAX-0x295fd24||
- !m213_copy(&d->adapter,image+0x107cf80,actual,12))return 0;
+ !m213_copy(&d->adapter,image+0x107a370,actual,12))return 0;
  for(unsigned i=0;i<12;i++)if(actual[i]!=prefix[i])return 0;
  if(!m213_copy(&d->adapter,image+0x295fd18,&d->adapter.names,8)||
  !m213_copy(&d->adapter,image+0x295fd20,&d->adapter.count,4)||!d->adapter.names||
@@ -23,7 +23,7 @@ static int m214_prepare_impl(M214Driver*d,uint64_t image,uint64_t game,uint32_t 
  !m195_read(&o,field,0x50,&cls,8)||!m195_named(&o,cls,"ObjectProperty")||
  !m195_read(&o,field,0x68,&dim,4)||dim!=1||!m195_read(&o,field,0x6c,&size,4)||size!=8||
  !m195_read(&o,field,0x94,&offset,4)||offset<0x60||offset>0x10000||
- !m195_read(&o,game,offset,&database,8)||!m213_prepare(&d->adapter,database,image+0x107cf80,owner))return 0;
+ !m195_read(&o,game,offset,&database,8)||!m213_prepare(&d->adapter,database,image+0x107a370,owner))return 0;
  d->session_context=session_context;d->session=session;d->prepared=1;return 1;
 }
 static int m214_prepare(M214Driver*d,uint64_t image,uint64_t game,uint32_t owner,

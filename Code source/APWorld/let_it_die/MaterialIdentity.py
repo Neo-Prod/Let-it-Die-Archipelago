@@ -47,4 +47,12 @@ MATERIALS=(
     ('ITMT_WOOD_4',4,4,0),
     ('ITMT_WOOD_5',4,5,0),
 )
+# Preserve all46 legacy ordinals; new supported materials are append-only.
+from .Hazama import data as _hazama_data
+MATERIALS += tuple((r['item'],r['family'],r['rank'],r['faction'])for r in _hazama_data()['materials'])
+from .UpperResources import data as _upper_resource_data
+MATERIALS += tuple((r['item'],r['family'],r['rank'],r['faction'])for r in _upper_resource_data()['metals'])
+
+from .Tengoku import data as _tengoku_data
+MATERIALS += tuple((r['item'],r['family'],r['rank'],r['faction'])for r in _tengoku_data()['materials'])
 BY_ID={v[0]:i+1 for i,v in enumerate(MATERIALS)}

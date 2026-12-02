@@ -44,12 +44,12 @@ static int lid_mnd_set_observer(LidMomokaDispatch*d,void*context,
 static int lid_mnd_origin(const LidMomokaDispatch*d,uintptr_t api,uintptr_t caller){
     static const unsigned char thunk[10]={0x48,0x8b,0x01,0x48,0xff,0xa0,0x80,0,0,0};
     const LidMomokaHooks*h=d->hooks;uintptr_t vt,p;unsigned char b[10];
-    return h->state==LID_MH_ACTIVE&&caller==h->base+0x10f4fde&&
-      lid_mh_read(h,api,&vt,8)&&vt==h->base+0x2112db0&&
-      lid_mh_read(h,vt+0x18,&p,8)&&p==h->base+0x110d570&&
+    return h->state==LID_MH_ACTIVE&&caller==h->base+0x10f560e&&
+      lid_mh_read(h,api,&vt,8)&&vt==h->base+0x21120d0&&
+      lid_mh_read(h,vt+0x18,&p,8)&&p==h->base+0x110df70&&
       lid_mh_read(h,vt+0x80,&p,8)&&p==h->handler_wrapper&&
-      lid_mh_read(h,h->base+0x10f4fdb,b,3)&&b[0]==0xff&&b[1]==0x50&&b[2]==0x18&&
-      lid_mh_read(h,h->base+0x110d570,b,10)&&lid_mh_same(b,thunk,10);
+      lid_mh_read(h,h->base+0x10f560b,b,3)&&b[0]==0xff&&b[1]==0x50&&b[2]==0x18&&
+      lid_mh_read(h,h->base+0x110df70,b,10)&&lid_mh_same(b,thunk,10);
 }
 static LidMomokaDispatchFrame*lid_mnd_frame(const LidMomokaDispatch*d){
     if(!d||!d->initialized)return 0;

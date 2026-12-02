@@ -48,7 +48,7 @@ static void lid_tir_panel_call(LidTowerImageEvent*h,void*self,void*hud,void*info
         const M195Ops*o=&h->images->text->current->meta->memory;
         if(h->depth==1&&m195_read(o,(uintptr_t)info,0x234,&automatic,8)&&lid_tib_get(h->images,automatic,&image)&&
            m195_read(o,(uintptr_t)self,0x8c,&mini,8)&&m195_read(o,mini,0,&vt,8)&&
-           vt==h->images->text->image+0x21e1200)h->frame=(LidTowerImageFrame){mini,(uintptr_t)hud,image,1,0};
+           vt==h->images->text->image+0x21e1410)h->frame=(LidTowerImageFrame){mini,(uintptr_t)hud,image,1,0};
         /* Native owns the by-value Info storage and its cleanup. Pass ONCE;
            no retained pointer or inspection after native destructor. */
         h->ops.error_set(h->ops.context,incoming);original(self,hud,info,x,y,scale,alpha,target);
@@ -112,8 +112,8 @@ static __attribute__((noinline)) void lid_tir_mini(void*self,void*hud,void*info,
 }
 static int lid_tir_prepare(LidTowerImageEvent*h,LidTowerImageBinding*images,const LidTowerDisplayOps*ops){
     if(!h||h->prepared||!images||!images->prepared||!ops||!ops->thread||!ops->error||!ops->error_set||!ops->quiet||!ops->coherent||!ops->resident||!ops->protect||ops->thread(ops->context)!=images->text->queue->owner)return 0;
-    static const uint32_t offsets[5]={0x21e1550+0x3b0,0x21df170+0x340,0x21e1550+0x268,0x21e1200+0x268,0x21e1200+0x308};
-    static const uint32_t rvas[5]={0x14c8980,0x14b5450,0xc1adb0,0xc1adb0,0x14c7290};
+    static const uint32_t offsets[5]={0x21e1760+0x3b0,0x21df3a0+0x340,0x21e1760+0x268,0x21e1410+0x268,0x21e1410+0x308};
+    static const uint32_t rvas[5]={0x14c98f0,0x14b6460,0xc1ab30,0xc1ab30,0x14c8200};
     static const uint8_t prefixes[4][24]={
         {0x48,0x8b,0xc4,0x57,0x41,0x56,0x41,0x57,0x48,0x81,0xec,0xa0,0,0,0,0x48,0xc7,0x40,0x88,0xfe,0xff,0xff,0xff,0x48},
         {0x48,0x8b,0xc4,0x4c,0x89,0x40,0x18,0x55,0x57,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x8d,0xa8,0xd8,0xfc,0xff,0xff,0x48,0x81},

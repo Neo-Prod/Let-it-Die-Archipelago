@@ -6,7 +6,7 @@
 static int lid_blueprint_enhanced_guard(void*context){
     static const BYTE prefix[24]={0x48,0x89,0x6c,0x24,0x18,0x48,0x89,0x7c,0x24,0x20,0x41,0x56,0x48,0x83,0xec,0x20,0x48,0x89,0x5c,0x24,0x30,0x8b,0xea,0x4c};
     LidBlueprintEngineAdapter*e=context;
-    return lid_blueprint_engine_guard(e)&&e->readable(e->exe+0x1322750,24)&&e->executable(e->exe+0x1322750)&&lid_wire_equal(e->exe+0x1322750,prefix,24);
+    return lid_blueprint_engine_guard(e)&&e->readable(e->exe+0x1322660,24)&&e->executable(e->exe+0x1322660)&&lid_wire_equal(e->exe+0x1322660,prefix,24);
 }
 static int lid_blueprint_engine_upsert_enhanced(void*context,const LidBlueprintNativeRecord*r){
     LidBlueprintEngineAdapter*e=context;
@@ -21,7 +21,7 @@ static int lid_blueprint_engine_upsert_enhanced(void*context,const LidBlueprintN
         lid_bp_name_index_init(&e->names);unsigned before=lid_bp_part_index(&e->names,r->before_ptid);
         if(before>=LID_BLUEPRINT_PART_COUNT||!r->before_level||r->before_level>lid_enhancement_cap[before])return 0;
     }else if(r->before_level)return 0;
-    return ((LidBlueprintEngineUpsert)(e->exe+0x12fbbe0))(r->ptid,r->state.level,r->research_name,r->before_ptid,r->before_level,r->receive_name,r->state.announced)==1;
+    return ((LidBlueprintEngineUpsert)(e->exe+0x12fc120))(r->ptid,r->state.level,r->research_name,r->before_ptid,r->before_level,r->receive_name,r->state.announced)==1;
 }
 static int lid_blueprint_engine_archive_enhanced(void*context,unsigned part,unsigned threshold){
     LidBlueprintEngineAdapter*e=context;unsigned short ptid[64];
@@ -29,6 +29,6 @@ static int lid_blueprint_engine_archive_enhanced(void*context,unsigned part,unsi
     lid_bp_utf_from_ascii(ptid,lid_blueprint_parts[part]);
     /* The game returns success in AL (native bool), not the full RAX register. */
     typedef unsigned char(WINAPI*Archive)(const unsigned short*,unsigned);
-    return ((Archive)(e->exe+0x1322750))(ptid,threshold)==1;
+    return ((Archive)(e->exe+0x1322660))(ptid,threshold)==1;
 }
 #endif

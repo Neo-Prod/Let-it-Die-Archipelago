@@ -32,6 +32,7 @@ class FloorPolicy:
         return self.quantity if self.enabled else 0
 
     def can_enter(self, state, player, floor):
+        if type(floor)is int and 41<=floor<=451:return True
         return not self.enabled or state.has(ITEM_NAME, player, required_for_floor(floor))
 
     def slot_data(self):
@@ -39,16 +40,19 @@ class FloorPolicy:
 
 
 def from_options(options):
-    return FloorPolicy(bool(options.progressive_floor.value), int(options.progressive_floor_quantity.value), int(options.goal.value))
+    from .Hazama import core_goal
+    return FloorPolicy(bool(options.progressive_floor.value), int(options.progressive_floor_quantity.value), core_goal(int(options.goal.value)))
 
 
 def from_slot_data(slot_data):
     value = slot_data.get('floor_progression')
     if value is None:
-        return FloorPolicy(False, 0, int(slot_data.get('goal', 40)))
+        from .Hazama import core_goal
+        return FloorPolicy(False, 0, core_goal(int(slot_data.get('goal', 40))))
     if type(value) is not dict or set(value) != {'schema', 'enabled', 'quantity', 'goal'} or type(value['schema']) is not int or value['schema'] != SCHEMA:
         raise ValueError('Unsupported Floor progression slot policy')
     policy = FloorPolicy(value['enabled'], value['quantity'], value['goal'])
-    if policy.goal != slot_data.get('goal'):
+    from .Hazama import core_goal
+    if policy.goal != core_goal(slot_data.get('goal')):
         raise ValueError('Floor progression goal mismatch')
     return policy

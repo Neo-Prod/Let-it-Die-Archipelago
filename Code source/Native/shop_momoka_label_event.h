@@ -54,8 +54,8 @@ static int lid_mle_script(const M195Ops*o,uint64_t explain,uint64_t*out){
 static int lid_mle_native(const M195Ops*o,uint64_t image,uint64_t*out,uint64_t*slot){
     uint64_t owner,f,cls,object_flags,p,next,pf,structure;uint32_t flags,extent,size,at;
     uint16_t index,parms;unsigned count=0,found=0;uint64_t seen[128],original;
-    if(!out||!slot||!image||image>UINT64_MAX-0xfd1dd08||
-       !m195_read(o,image,0xfd1dd00,&owner,8)||!m195_named(o,owner,"BrgUI_Utility")||
+    if(!out||!slot||!image||image>UINT64_MAX-0xfd1dd28||
+       !m195_read(o,image,0xfd1dd20,&owner,8)||!m195_named(o,owner,"BrgUI_Utility")||
        !m195_read(o,owner,0x50,&cls,8)||!m195_named(o,cls,"Class")||
        !m195_read(o,owner,0x10,&object_flags,8)||!(object_flags&0x4000)||
        !lid_mle_member(o,owner,"StartChangeEffect",&f)||
@@ -65,7 +65,7 @@ static int lid_mle_native(const M195Ops*o,uint64_t image,uint64_t*out,uint64_t*s
        !m195_read(o,f,0xd4,&index,2)||index||
        !m195_read(o,f,0xe2,&parms,2)||!parms||parms>352||
        !m195_read(o,f,0x88,&extent,4)||extent<parms||extent>65536||
-       !m195_read(o,f,0xf0,&original,8)||original!=image+0x10483c0||
+       !m195_read(o,f,0xf0,&original,8)||original!=image+0x10462f0||
        f>UINT64_MAX-0xf0||((f+0xf0)&7)||!m195_read(o,f,0x80,&p,8))return 0;
     while(p){
         if(count==128)return 0;for(unsigned i=0;i<count;i++)if(seen[i]==p)return 0;seen[count++]=p;
@@ -81,12 +81,12 @@ static int lid_mle_native(const M195Ops*o,uint64_t image,uint64_t*out,uint64_t*s
     if(found!=1)return 0;*out=f;*slot=f+0xf0;return 1;
 }
 static int lid_mle_prefix(const M195Ops*o,uint64_t image){
-    static const uint8_t exec[24]={0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x57,0x48,0x81,0xec,0x90,0x01,0,0,0x48,0x8b,0x05,0x27,0x63,0x7b};
+    static const uint8_t exec[24]={0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x57,0x48,0x81,0xec,0x90,0x01,0x00,0x00,0x48,0x8b,0x05,0xd7,0x83,0x7b};
     static const uint8_t assign[24]={0x48,0x89,0x5c,0x24,0x08,0x57,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x09,0x48,0x8b,0xfa,0x48,0x3b,0xca,0x74,0x53};
     uint8_t actual[24];
-    if(!m195_read(o,image,0x10483c0,actual,24))return 0;
+    if(!m195_read(o,image,0x10462f0,actual,24))return 0;
     for(unsigned i=0;i<24;i++)if(actual[i]!=exec[i])return 0;
-    if(!m195_read(o,image,0x19c40,actual,24))return 0;
+    if(!m195_read(o,image,0x19870,actual,24))return 0;
     for(unsigned i=0;i<24;i++)if(actual[i]!=assign[i])return 0;return 1;
 }
 /* One UI-owner cold diagnostic; no game object or frame retained. */
@@ -104,7 +104,7 @@ static int lid_mle_prepare(LidMomokaLabelEvent*h,uint64_t image,LidShopMomokaRoo
     s->stage=5;if(!lid_md_prepare(&h->description,&h->labels,image))return 0;
     s->stage=6;if(!lid_mle_script(&root->memory,explain,&h->script))return 0;
     s->stage=7;if(!lid_mle_native(&root->memory,image,&h->function,&h->slot))return 0;
-    h->original=(uintptr_t)image+0x10483c0;h->assign=(LidMomokaStringAssign)(uintptr_t)(image+0x19c40);
+    h->original=(uintptr_t)image+0x10462f0;h->assign=(LidMomokaStringAssign)(uintptr_t)(image+0x19870);
     h->prepared=1;s->stage=0;return 1;
 }
 /* A tiny numeric filter before rooted traversal; only StartChangeEffect events,

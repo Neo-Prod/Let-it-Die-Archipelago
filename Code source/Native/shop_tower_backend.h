@@ -27,8 +27,8 @@ static int lid_tb_copy(void*context,uintptr_t at,void*out,size_t size){
     LidTowerBackend*h=context;return at&&size&&at<=UINTPTR_MAX-size&&m195_read(&h->memory,at,0,out,size);
 }
 static int lid_tb_api(LidTowerBackend*h,uintptr_t api){
-    uintptr_t vt,slot;return api&&lid_tb_copy(h,api,&vt,8)&&vt==h->payment.native.image+0x2112f60&&
-        lid_tb_copy(h,vt+0x80,&slot,8)&&slot==h->payment.native.image+0x115d510;
+    uintptr_t vt,slot;return api&&lid_tb_copy(h,api,&vt,8)&&vt==h->payment.native.image+0x2112280&&
+        lid_tb_copy(h,vt+0x80,&slot,8)&&slot==h->payment.native.image+0x115ea40;
 }
 static int lid_tb_lease(void*context){
     LidTowerBackend*h=context;uint32_t tid=lid_tb_thread(h);
@@ -86,7 +86,7 @@ static int lid_tb_adopt(void*context,int uid,const wchar_t*item,uint64_t*out){
 static unsigned long long lid_tb_reject(void*context,void*api,void*response){
     LidTowerBackend*h=context;uintptr_t vt,target;
     if(!lid_tb_api(h,(uintptr_t)api)||!lid_tb_copy(h,(uintptr_t)api,&vt,8)||
-       !lid_tb_copy(h,vt+0x68,&target,8)||target!=h->payment.native.image+0x10fd3b0)return 0;
+       !lid_tb_copy(h,vt+0x68,&target,8)||target!=h->payment.native.image+0x10fdfa0)return 0;
     return ((unsigned long long(*)(void*,void*))target)(api,response);
 }
 static void lid_tb_end(void*context,uint64_t ticket,unsigned returned){

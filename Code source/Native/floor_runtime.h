@@ -31,15 +31,15 @@ static int floor_native_read(void*context,BYTE*out,size_t capacity,size_t*size){
 static int floor_native_prepare(void*context){
     (void)context;BYTE*exe=g_progress_event_exe;
     static const BYTE prefix[21]={0x48,0x89,0x5c,0x24,0x18,0x55,0x56,0x57,0x48,0x83,0xec,0x20,0x48,0x8b,0x42,0x24,0xc6,0x44,0x24,0x40,0};
-    static const BYTE free_prefix[16]={0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x0d,0x70,0x40,0x73,0x02};
+    static const BYTE free_prefix[16]={0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x0d,0xc0,0x3f,0x73,0x02};
     if(g_floor_install_state)return g_floor_install_state==1;
     if(!exe||!g_ap_mode_active||!g_progress_runtime_mutex.ops.thread_id||!g_progress_host.grant_published||!g_progress_host.peer.granted||g_progress_host.poisoned)return 0;
     DWORD tid=g_progress_runtime_mutex.ops.thread_id();if(!tid||tid!=__atomic_load_n(&g_hub_events.owner,__ATOMIC_ACQUIRE))return 0;
     void*kernel=lid_find_module_ascii("kernel32.dll");
     if(!kernel||!g_win.GetLastError||(g_floor_error_set=(void(WINAPI*)(DWORD))lid_get_export(kernel,"SetLastError"))==0)return 0;
     g_floor_install_state=2;
-    if(!readable_range(exe+0xdfb60,16)||!lid_wire_equal(exe+0xdfb60,free_prefix,16)||!executable_ptr(exe,exe+0xdfb60)||
-       !hook_install(&g_floor_access_hook,exe+0xdc6910,(void*)floor_access_exec,prefix,sizeof(prefix))){
+    if(!readable_range(exe+0xdfc10,16)||!lid_wire_equal(exe+0xdfc10,free_prefix,16)||!executable_ptr(exe,exe+0xdfc10)||
+       !hook_install(&g_floor_access_hook,exe+0xdc66a0,(void*)floor_access_exec,prefix,sizeof(prefix))){
         log_ascii("AP FLOOR: native access hook refused; Floor target retained pending.");return 0;
     }
     g_floor_access_original=(LidFloorExec)g_floor_access_hook.trampoline;
@@ -51,7 +51,7 @@ static int floor_native_string_valid(const RawFString*s){
         ((!s->num&&!s->data)||(s->data&&readable_range(s->data,s->num?(size_t)s->num*2:2)&&(!s->num||!s->data[s->num-1])));
 }
 static void floor_native_string_free(RawFString*s){
-    if(s->data&&floor_native_string_valid(s))((void(WINAPI*)(void*))(g_progress_event_exe+0xdfb60))(s->data);
+    if(s->data&&floor_native_string_valid(s))((void(WINAPI*)(void*))(g_progress_event_exe+0xdfc10))(s->data);
     s->data=0;s->num=s->max=0;
 }
 static unsigned floor_native_number(const RawFString*s){
@@ -94,7 +94,7 @@ static int floor_native_event(void*object,void*function,void*params){
     if(!lid_event_class_is(function,"Function",&g_progress_event_ops)||!readable_range(function,0xf8)||!readable_range(object,8))return 0;
     unsigned flags=*(unsigned*)((BYTE*)function+0xd0);
     if(function==g_floor_meta.unit.function||function==g_floor_meta.connection.function){
-        unsigned rva=function==g_floor_meta.unit.function?0x100e750u:0x100b280u;
+        unsigned rva=function==g_floor_meta.unit.function?0x100bb00u:0x10081b0u;
         if(!(flags&0x400)||*(unsigned short*)((BYTE*)function+0xd4)||*(void**)((BYTE*)function+0xf0)!=g_progress_event_exe+rva)return 0;
     }else if(function!=g_floor_meta.close.function||(flags&0x400)||!(flags&2))return 0;
     void**vt=*(void***)object;

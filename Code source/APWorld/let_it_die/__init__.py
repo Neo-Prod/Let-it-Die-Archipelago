@@ -3,12 +3,13 @@
 from typing import Any, Mapping
 
 from BaseClasses import Tutorial, ItemClassification
+from Options import OptionGroup
 from worlds.AutoWorld import WebWorld, World
 
-from . import Items, Locations, Regions, Rules, ShopCatalogue, EquipmentProgression, FloorProgression
+from . import Items, Locations, Regions, Rules, ShopCatalogue, EquipmentProgression, FloorProgression, Hazama, StatGains, Tengoku
 from .Items import LetItDieItem
 from .Locations import LetItDieLocation
-from .Options import LetItDieOptions
+from .Options import LetItDieOptions, YAML_OPTION_ORDER
 from .TowerLogic import TowerLogic, restore_tracker_options, tracker_slot_data
 from .Fillers import choose_filler, configured_weights
 
@@ -18,6 +19,12 @@ class LetItDieWebWorld(WebWorld):
 
     theme = "stone"
     rich_text_options_doc = True
+    option_groups = [
+        OptionGroup("Item & Location Options", [LetItDieOptions.type_hints[name]
+                    for name in YAML_OPTION_ORDER if name not in LetItDieOptions.__annotations__]),
+        OptionGroup("Game Options", [LetItDieOptions.type_hints[name]
+                    for name in LetItDieOptions.__annotations__]),
+    ]
 
     setup_en = Tutorial(
         "Multiworld Setup Guide",
@@ -44,7 +51,13 @@ class LetItDieWorld(World):
     shop_schema = 1
     floor_schema = 1
     mastery_schema = 1
-    boss_logic_schema = 1
+    boss_logic_schema = 2
+    hazama_schema = 2
+    tengoku_schema = 1
+    tengoku_logic_schema = 1
+    band_option_names_schema = 1
+    tengoku_visit_schema = 1
+    stat_gains_schema = 2
 
     @staticmethod
     def interpret_slot_data(slot_data: dict[str, Any]) -> dict[str, Any]:
@@ -68,6 +81,7 @@ class LetItDieWorld(World):
         """Calculate the item count before dynamic Screamer locations are created."""
 
         restore_tracker_options(self)
+        self.stat_gain_table=StatGains.from_options(self.options)
         self.floor_policy = FloorProgression.from_options(self.options)
         from . import MasteryCatalogue
         self.mastery_policy = MasteryCatalogue.from_options(self.options) if self.mastery_schema else None
@@ -171,6 +185,7 @@ class LetItDieWorld(World):
 
         return {
             "tracker": tracker_slot_data(self),
+            "stat_gains": StatGains.packet(self.stat_gain_table),
             **({"mastery":self.mastery_policy} if self.mastery_schema else {}),
             "enable_dod_arms": bool(self.options.enable_dod_arms.value),
             "enable_war_ensemble": bool(self.options.enable_war_ensemble.value),
@@ -194,12 +209,6 @@ class LetItDieWorld(World):
             "starting_death_bag": int(self.options.starting_death_bag.value),
             "starting_rage_gauge": int(self.options.starting_rage_gauge.value),
 
-            "progressive_hp_increase": int(self.options.progressive_hp_increase.value),
-            "progressive_stm_increase": int(self.options.progressive_stm_increase.value),
-            "progressive_str_increase": int(self.options.progressive_str_increase.value),
-            "progressive_dex_increase": int(self.options.progressive_dex_increase.value),
-            "progressive_vit_increase": int(self.options.progressive_vit_increase.value),
-            "progressive_luck_increase": int(self.options.progressive_luck_increase.value),
             "progressive_death_bag_increase": int(self.options.progressive_death_bag_increase.value),
             "progressive_skill_slots_increase": int(self.options.progressive_skill_slots_increase.value),
             "progressive_rage_gauge_increase": int(self.options.progressive_rage_gauge_increase.value),
@@ -230,6 +239,8 @@ class LetItDieWorld(World):
                 "required_rotation": "4HMA",
                 "goal_floor": self.check_catalogue['goal_floor'],
                 "goal_name": self.check_catalogue['goal_name'],
+                **({'hazama_haters': Hazama.policy(self.options)}if self.options.goal.value>=51 else {}),
+                **({'tengoku': Tengoku.policy(self.options)}if self.options.goal.value>=101 else {}),
                 "tuber_checks_per_version": {
                     family: int(getattr(self.options, family.lower() + '_checks').value)
                     for family in ("Scratch", "Hovering", "Bullet", "Bone", "Reversal", "Treasure")
@@ -323,3 +334,8 @@ def _register_let_it_die_client() -> None:
 
 
 _register_let_it_die_client()
+
+
+# Keep the user-supplied template byte-exact in the standard Launcher action.
+from .YamlTemplate import install as _install_exact_yaml
+_install_exact_yaml()

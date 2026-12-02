@@ -129,7 +129,7 @@ static int lid_tib_mini(LidTowerImageBinding*h,uint64_t self,uint64_t info,uint6
     if(!h||!h->prepared||h->busy||h->stopped||!h->count||h->count>36||!out||!info)return 0;
     LidTowerUiCurrent*c=h->text->current;const M195Ops*o=&c->meta->memory;
     uint64_t vt,manager,cls,menu,select,mini,automatic;uint8_t type;
-    if(!c->sister_class||!m195_read(o,self,0,&vt,8)||vt!=h->text->image+0x21e1200||
+    if(!c->sister_class||!m195_read(o,self,0,&vt,8)||vt!=h->text->image+0x21e1410||
        !m195_read(o,self,0x60,&manager,8)||!m195_read(o,manager,0x50,&cls,8)||cls!=c->manager_class||
        !m195_read(o,manager,c->shop,&menu,8)||!m195_read(o,menu,0x50,&cls,8)||cls!=c->sister_class||
        !m195_read(o,menu,c->meta->offsets[LID_TUM_ITEMSELECT],&select,8)||select!=h->item_select||

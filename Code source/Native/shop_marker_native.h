@@ -60,22 +60,22 @@ static int lid_sm_root(const LidShopMarkerNative*b,void*root,int write){
    Full game SHA verification belongs to the host, not these short profiles. */
 static int lid_shop_marker_bind(LidShopMarkerNative*out,uintptr_t base,int exact_sha,
                                 const LidShopMarkerAccess*access){
-    static const unsigned rvas[5]={0x26c750,0x257c20,0x253ec0,0x251f50,0xdfb60};
+    static const unsigned rvas[5]={0x26be30,0x2571c0,0x253320,0x251390,0xdfc10};
     static const unsigned char bytes[5][16]={
       {0x48,0x83,0xec,0x38,0x48,0x89,0x54,0x24,0x20,0x4c,0x89,0x44,0x24,0x28,0x4c,0x8d},
       {0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xec,0x20,0x48},
       {0x48,0x8b,0xc4,0x48,0x89,0x50,0x10,0x55,0x56,0x57,0x41,0x56,0x41,0x57,0x48,0x83},
       {0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8d,0x99,0xa8,0,0,0,0x4c,0x8b,0xc2},
-      {0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x0d,0x70,0x40,0x73,0x02}};
+      {0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x0d,0xc0,0x3f,0x73,0x02}};
     static const unsigned slots[4]={0x2d8,0x320,0x278,0x258};
     LidShopMarkerNative b={0};unsigned char got[16];uintptr_t slot;
-    if(!out||out->initialized||!base||base>UINTPTR_MAX-0x1fee5a0||exact_sha!=1||!access||
+    if(!out||out->initialized||!base||base>UINTPTR_MAX-0x1fedc50||exact_sha!=1||!access||
        !access->copy||!access->window||access->window(access->context,0,0)!=1)return 0;
     for(unsigned i=0;i<5;i++)if(!access->copy(access->context,(void*)(base+rvas[i]),got,16)||
       !lid_sm_same(got,bytes[i],16))return 0;
-    for(unsigned i=0;i<4;i++)if(!access->copy(access->context,(void*)(base+0x1fee270+slots[i]),&slot,sizeof(slot))||
+    for(unsigned i=0;i<4;i++)if(!access->copy(access->context,(void*)(base+0x1fed920+slots[i]),&slot,sizeof(slot))||
       slot!=base+rvas[i])return 0;
-    b.base=base;b.vtable=(void*)(base+0x1fee270);b.access=*access;
+    b.base=base;b.vtable=(void*)(base+0x1fed920);b.access=*access;
     b.set=(void(*)(void*,const LidShopMarkerString*,const LidShopMarkerString*))(base+rvas[0]);
     b.has=(uint64_t(*)(void*,const LidShopMarkerString*))(base+rvas[1]);
     b.string=(LidShopMarkerString*(*)(void*,LidShopMarkerString*,const LidShopMarkerString*))(base+rvas[2]);

@@ -2,7 +2,7 @@
 #define LID_PLAYER_STAT_IDENTITY_H
 #include "player_stat_policy.h"
 
-/* Read-only identity adapter for EXE SHA6cfadbba...899e42ca. All addresses are
+/* Read-only identity adapter for EXE SHA762e91f8...19f901d. All addresses are
  * copied through the caller's bounded reader, never dereferenced here. Native
  * Chara rows (150), BodyLvl rows (5c) and UE BrgDbChara (220) are DISTINCT.
  * The adapter never calls a native lookup/get-or-create or stores game memory.
@@ -95,18 +95,18 @@ static int lid_ps_model(const LidPSSource *s,unsigned requested_uid,const LidPSS
     LidPSArrayCopy groups,again,rows,row_again;LidPSStringCopy key,cid;uint64_t seen[64];
     uint64_t vt;unsigned uid,group_hits=0,hits=0,count=0;uintptr_t found_group=0;
     if(!lid_ps_source(s,&uid)||requested_uid!=uid||(!wanted&&!roster)||
-       !lid_ps_read(s,s->image,0x27e9d78,&vt,8)||vt!=s->image+0x218b0b0||
+       !lid_ps_read(s,s->image,0x27e9d78,&vt,8)||vt!=s->image+0x218a040||
        !lid_ps_array(s,s->image+0x27e9d78,8,0x70,64,&groups))return 0;
     for(int g=0;g<groups.num;g++){
         uintptr_t group=(uintptr_t)groups.data+(size_t)g*0x70;
-        if(!lid_ps_read(s,group,0,&vt,8)||vt!=s->image+0x218aff0||
+        if(!lid_ps_read(s,group,0,&vt,8)||vt!=s->image+0x2189f80||
            !lid_ps_string(s,group,0x60,&key))return 0;
         if(!lid_ps_uid_string(&key,uid))continue;
         if(++group_hits!=1||!lid_ps_array(s,group,0x50,0x150,64,&rows))return 0;
         found_group=group;
         for(int r=0;r<rows.num;r++){
             uintptr_t row=(uintptr_t)rows.data+(size_t)r*0x150;unsigned row_uid;
-            if(!lid_ps_read(s,row,0,&vt,8)||vt!=s->image+0x218aef0||
+            if(!lid_ps_read(s,row,0,&vt,8)||vt!=s->image+0x2189e80||
                !lid_ps_read(s,row,8,&row_uid,4)||row_uid!=uid||
                !lid_ps_string(s,row,0xc,&cid))return 0;
             /* Keep bounded fingerprints, not 64 full CID copies on the game
@@ -141,20 +141,20 @@ static int lid_ps_service(const LidPSSource *s,unsigned uid,uintptr_t cid,LidPSP
 static int lid_ps_body_model(const LidPSSource *s,uintptr_t row,LidPSProof *out){
     uint64_t vt;unsigned uid,local,groups_found=0,hits=0;LidPSStringCopy cid,key,other;
     LidPSArrayCopy groups,rows;
-    if(!out||!lid_ps_read(s,row,0,&vt,8)||vt!=s->image+0x21300d0||
+    if(!out||!lid_ps_read(s,row,0,&vt,8)||vt!=s->image+0x212f4b0||
        !lid_ps_read(s,row,8,&uid,4)||!lid_ps_string(s,row,0xc,&cid)||
        !lid_ps_source(s,&local)||uid!=local||
-       !lid_ps_read(s,s->image,0x27e2f48,&vt,8)||vt!=s->image+0x21301d0||
+       !lid_ps_read(s,s->image,0x27e2f48,&vt,8)||vt!=s->image+0x212f5b0||
        !lid_ps_array(s,s->image+0x27e2f48,8,0x70,64,&groups))return 0;
     for(int g=0;g<groups.num;g++){
         uintptr_t group=(uintptr_t)groups.data+(size_t)g*0x70;
-        if(!lid_ps_read(s,group,0,&vt,8)||vt!=s->image+0x2130120||
+        if(!lid_ps_read(s,group,0,&vt,8)||vt!=s->image+0x212f500||
            !lid_ps_string(s,group,0x60,&key))return 0;
         if(!lid_ps_uid_string(&key,uid))continue;
         if(++groups_found!=1||!lid_ps_array(s,group,0x50,0x5c,64,&rows))return 0;
         for(int r=0;r<rows.num;r++){
             uintptr_t candidate=(uintptr_t)rows.data+(size_t)r*0x5c;unsigned candidate_uid;
-            if(!lid_ps_read(s,candidate,0,&vt,8)||vt!=s->image+0x21300d0||
+            if(!lid_ps_read(s,candidate,0,&vt,8)||vt!=s->image+0x212f4b0||
                !lid_ps_read(s,candidate,8,&candidate_uid,4)||candidate_uid!=uid||
                !lid_ps_string(s,candidate,0xc,&other))return 0;
             if(lid_ps_cid_equal(&other,&cid)){if(++hits!=1||row!=candidate)return 0;}
@@ -174,13 +174,13 @@ static int lid_ps_game(const LidPSSource *s,uintptr_t *game){
        !lid_ps_read(s,(uintptr_t)e,0x80,&w,8)||!lid_ps_read(s,(uintptr_t)w,0x60,&a,8)||
        !lid_ps_read(s,(uintptr_t)a,0,&f,8)||!lid_ps_read(s,(uintptr_t)f,0x714,&g,8)||
        !lid_ps_read(s,(uintptr_t)g,0,&vt,8)||!lid_ps_read(s,(uintptr_t)vt,0x880,&fn,8)||
-       fn!=s->image+0x10b35a0||!lid_ps_read(s,(uintptr_t)vt,0xa98,&fn,8)||fn!=s->image+0x10b5c50)return 0;
+       fn!=s->image+0x10b27e0||!lid_ps_read(s,(uintptr_t)vt,0xa98,&fn,8)||fn!=s->image+0x10b4eb0)return 0;
     *game=(uintptr_t)g;return 1;
 }
 static int lid_ps_ue_roster(const LidPSSource *s,LidPSArrayCopy *records,uintptr_t *userdata){
     uintptr_t game;uint64_t u,p,vt;
     return records&&userdata&&lid_ps_game(s,&game)&&lid_ps_read(s,game,0x1428,&u,8)&&
-        lid_ps_read(s,(uintptr_t)u,0,&vt,8)&&vt==s->image+0x21fb700&&
+        lid_ps_read(s,(uintptr_t)u,0,&vt,8)&&vt==s->image+0x21fb830&&
         lid_ps_read(s,(uintptr_t)u,0x74,&p,8)&&
         lid_ps_array(s,(uintptr_t)p,0x2ec,0x220,64,records)&&
         (*userdata=(uintptr_t)u)!=0;
@@ -215,7 +215,7 @@ static int lid_ps_actor(const LidPSSource *s,uintptr_t actor,unsigned current_in
        !lid_ps_read(s,(uintptr_t)pawn,0x17f8,&common,8)||
        (actor!=(uintptr_t)pawn&&actor!=(uintptr_t)common)||
        (status_out&&((uintptr_t)pawn>UINTPTR_MAX-0xa70||status_out!=(uintptr_t)pawn+0xa70))||
-       !lid_ps_read(s,(uintptr_t)common,0,&vt,8)||vt!=s->image+0x20b0190||
+       !lid_ps_read(s,(uintptr_t)common,0,&vt,8)||vt!=s->image+0x20af070||
        !lid_ps_read(s,(uintptr_t)common,0x284,&parent,8)||parent!=pawn||
        !lid_ps_ue_roster(s,&records,&userdata)||
        !lid_ps_read(s,userdata,current_index_offset,&index,4)||index<0||index>=records.num)return 0;

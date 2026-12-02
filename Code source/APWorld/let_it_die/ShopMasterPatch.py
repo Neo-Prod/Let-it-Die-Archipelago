@@ -20,11 +20,12 @@ def policy(slot_data):
     if not tracker.get('shopsanity_version',0):return None
     from .CheckWire import integer
     from .ShopCatalogue import validate
-    goal=integer(slot_data.get('goal'),10,40)
+    from .Hazama import core_goal
+    actual_goal=slot_data.get('goal');goal=core_goal(actual_goal)
     momoka,tower=validate(slot_data,goal)
     if not momoka and not tower:return None
     checks=slot_data.get('checks')
-    if type(checks) is not dict or checks.get('required_rotation')!='4HMA' or type(checks.get('goal_floor')) is not int or checks['goal_floor']!=goal:
+    if type(checks) is not dict or checks.get('required_rotation')!='4HMA' or type(checks.get('goal_floor')) is not int or checks['goal_floor']!=actual_goal:
         raise ValueError('Shop master requires current Wednesday goal')
     rooms=tuple(sorted({tuple(row.room_key.split('|')) for row in tower}))
     if len(rooms)!={10:2,20:3,30:5,40:7}.get(goal) or any(len(r)!=2 for r in rooms):raise ValueError('Shop master merchant rooms')
