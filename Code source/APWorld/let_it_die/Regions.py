@@ -71,7 +71,16 @@ def create_regions(world) -> None:
         if shop.kind=='momoka_kc' and shop.room!='Waiting Room':
             unlock=regions[shop.room]
             parent.locations[-1].access_rule=lambda state, unlock=unlock: unlock.can_reach(state)
+    from . import TDM
+    tdm_region=None
+    if world.tdm_locations:
+        tdm_region=Region('Tokyo Death Metro',world.player,world.multiworld)
+        regions['Waiting Room'].connect(tdm_region,rule=logic.rule(0))
+        world.multiworld.regions.append(tdm_region)
+        for check in world.tdm_locations:tdm_region.add_locations({check['name']:check['code']},world.location_type)
     world.goal_location_name = f"{catalogue['goal_floor']}F - Reach Floor {catalogue['goal_floor']}"if catalogue['goal_floor']>=51 else f"{catalogue['goal_floor']}F - Defeat {catalogue['goal_name']}"
     parent = regions[logic.tengoku_region_key(catalogue['goal_floor'])]if catalogue['goal_floor']>=101 else regions[logic.upper_region_key(51)]if catalogue['goal_floor']>=51 else regions[logic.routes[-1].bosses[0]]
+    if world.tdm_policy and world.tdm_policy['goal_rank']>=0:
+        world.goal_location_name=TDM.goal_name(world.tdm_policy);parent=tdm_region
     goal = world.location_type(world.player, world.goal_location_name, None, parent)
     parent.locations.append(goal)

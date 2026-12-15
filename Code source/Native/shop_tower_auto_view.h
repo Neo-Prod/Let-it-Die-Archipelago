@@ -31,14 +31,14 @@ static unsigned g_lid_tav_prepare_stage;
 static int lid_tav_prepare(LidTowerAutoView*h,LidTowerUiCurrent*c,LidTowerQueue*q,const LidShopDisplay*d,uintptr_t image,int verified){
     g_lid_tav_prepare_stage=1;
     if(!h||h->prepared||!c||!c->prepared||!q||!q->initialized||!d||d->catalogue!=c->catalogue||
-       verified!=1||image!=c->meta->image||image>UINTPTR_MAX-0xf8a2c98||
+       verified!=1||image!=c->meta->image||image>UINTPTR_MAX-0xf870ea8||
        q->ops.thread(q->ops.context)!=q->owner||q->owner!=c->catalogue->ui||
        !r15_same_context(&q->context,&c->catalogue->context)||!r15_equal(q->catalogue,c->catalogue->tower_hash,32))return -1;
     g_lid_tav_prepare_stage=2;if(!c->ops.live(c->ops.live_context))return 0;
     const M195Ops*o=&c->meta->memory;LidTowerAutoView v={0};uint64_t structure,info,base,entity,db,p,property_class;
     uint32_t extent,at;uint8_t actual[24];
 #define LID_TAV_CHECK(n,condition) do{g_lid_tav_prepare_stage=(n);if(!(condition))return -1;}while(0)
-    LID_TAV_CHECK(3,m195_read(o,image,0xf8a2c90,&v.auto_class,8));if(!v.auto_class)return 0;
+    LID_TAV_CHECK(3,m195_read(o,image,0xf870ea0,&v.auto_class,8));if(!v.auto_class)return 0;
     LID_TAV_CHECK(4,lid_tum_class(o,v.auto_class,"BrgDropItemBaseInfo_Auto")&&m195_read(o,v.auto_class,0x88,&extent,4)&&extent==0xd74);
     for(unsigned i=0;i<4;i++){
         LID_TAV_CHECK(10+i,m195_read(o,image,lid_tav_profiles[i].rva,actual,24));

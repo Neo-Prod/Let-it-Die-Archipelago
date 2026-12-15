@@ -41,7 +41,7 @@ def validate_policy(value):
     return value
 
 def policy(options):
-    if int(options.goal.value)not in GOALS:return None
+    if int(options.goal.tower_floor)not in GOALS:return None
     return validate_policy(dict(schema=1,hater=int(options.tengokumon_hater_checks.value),
         **{color:int(getattr(options,'tengokumon_'+color.lower()+'_chest_checks').value)for color in ('Red','Silver','Gold')},
         chance=int(options.tengoku_hater_check_chance.value),pity=bool(options.tengoku_hater_pity.value)))

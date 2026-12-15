@@ -6,7 +6,7 @@ import hashlib
 import pkgutil
 
 GAME = 'LET IT DIE'
-TEMPLATE_SHA256 = 'be086a4a68c970abdc8ba4e50fb17c1b0d7239d51eb15e723d5ec289a5d655f3'
+TEMPLATE_SHA256 = 'a0ba19f2e55c63105549d44e4765a0314f504da1c3c731e790faf76dad657c2f'
 
 @lru_cache(maxsize=1)
 def template_bytes():

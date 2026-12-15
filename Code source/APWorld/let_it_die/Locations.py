@@ -689,7 +689,8 @@ def build_check_catalogue(world):
     quotas = {family: int(getattr(world.options, family.lower() + '_checks').value)
               for family in CheckCatalogue.FAMILIES}
     shop_count = len(getattr(world, 'shop_locations', ()))
-    result = CheckCatalogue.build(rows, int(world.options.goal.value), max(0, world.generated_item_count - shop_count), quotas,
+    tdm_count = len(world.tdm_locations)
+    result = CheckCatalogue.build(rows, int(world.options.goal.tower_floor), max(0, world.generated_item_count - shop_count - tdm_count), quotas,
                                 include_visits=True, exclude_forcemen=world.hater_catalogue_version>=2,
                                 room_tubers=world.hater_catalogue_version>=3,
                                 chest_quotas={c:int(getattr(world.options,c.lower()+'_chest_checks').value)
@@ -702,12 +703,13 @@ def build_check_catalogue(world):
                                 minimum_screamer_checks_per_band=int(world.options.minimum_screamer_checks_per_band.value)
                                 if getattr(world,'generation_schema',2)>=2 else 0,
                                 mastery_checks=MasteryCatalogue.checks(world.mastery_policy),
-                                hazama_quota=int(world.options.tengoku_hater_checks.value)if world.options.goal.value>=51 else 0,
+                                hazama_quota=int(world.options.tengoku_hater_checks.value)if world.options.goal.tower_floor>=51 else 0,
                                 upper_resources=world.hazama_schema>=2,
                                 tengoku_policy=Tengoku.policy(world.options),
                                 upper_visits=bool(world.tengoku_visit_schema))
+    result['fixed_count'] += tdm_count
     result['item_count'] = world.generated_item_count
-    result['filler_count'] = max(0, len(result['checks']) + shop_count - world.generated_item_count)
+    result['filler_count'] = max(0, len(result['checks']) + shop_count + tdm_count - world.generated_item_count)
     return result
 
 
@@ -772,3 +774,12 @@ if set(location_name_to_id.values())&{d.code for d in TENGOKU_VISITS.values()}:r
 ALL_DECLARED_LOCATIONS.update(TENGOKU_VISITS)
 location_name_to_id.update({n:d.code for n,d in TENGOKU_VISITS.items()})
 LOCATION_NAME_GROUPS['Tengoku Visits']=set(TENGOKU_VISITS)
+
+
+# TDM IDs are independent of tower/death/material wire identities.
+from . import TDM
+TDM_LOCATIONS={r['name']:LetItDieLocationData(r['code'],r['kind'],'TDM',str(r['value']))for r in TDM.all_checks()}
+if set(location_name_to_id)&set(TDM_LOCATIONS)or set(location_name_to_id.values())&{r.code for r in TDM_LOCATIONS.values()}:raise ValueError('TDM location collision')
+ALL_DECLARED_LOCATIONS.update(TDM_LOCATIONS)
+location_name_to_id.update({name:row.code for name,row in TDM_LOCATIONS.items()})
+LOCATION_NAME_GROUPS['TDM']=set(TDM_LOCATIONS)

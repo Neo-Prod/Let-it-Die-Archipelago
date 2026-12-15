@@ -72,7 +72,7 @@ static int r267_live(R267Tower*h){
 }
 static int r267_wednesday(R267Tower*h){
     LidTSString s;uint16_t label[5];
-    return r254_copy(h->parent,(uintptr_t)h->parent->image+0xf8b5194,&s,16)&&s.count==5&&
+    return r254_copy(h->parent,(uintptr_t)h->parent->image+0xf875c94,&s,16)&&s.count==5&&
         s.capacity>=5&&s.capacity<=4096&&r254_copy(h->parent,(uintptr_t)s.data,label,10)&&
         label[0]=='4'&&label[1]=='H'&&label[2]=='M'&&label[3]=='A'&&!label[4];
 }
@@ -110,7 +110,7 @@ static int r317_floor_producer(void*context){
         !__atomic_load_n(&g_checks_delivery.stop,__ATOMIC_ACQUIRE)&&
         __atomic_load_n(&g_checks_delivery.state,__ATOMIC_ACQUIRE)==R26_ACTIVE&&
         r270_queue_session(h)&&r267_wednesday(h)&&
-        r254_copy(h->parent,(uintptr_t)h->parent->image+0xf8b5090,&uid,4)&&uid==h->parent->uid;
+        r254_copy(h->parent,(uintptr_t)h->parent->image+0xf875b90,&uid,4)&&uid==h->parent->uid;
 }
 static int r267_admit(void*context,unsigned goal,const char*room,unsigned shop){
     R267Tower*h=context;

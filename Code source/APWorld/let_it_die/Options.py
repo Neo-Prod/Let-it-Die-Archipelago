@@ -343,7 +343,17 @@ class Goal(Choice):
     option_floor_351 = 351
     option_floor_401 = 401
     option_floor_451 = 451
+    option_tdm_bronze_i = 10001
+    option_tdm_silver_i = 10002
+    option_tdm_gold_i = 10003
+    option_tdm_platinum_i = 10004
+    option_tdm_diamond_i = 10005
     default = 40
+
+    @property
+    def tower_floor(self):
+        from .TDM import tower_goal
+        return tower_goal(self.value)
 
 
 class TuberChecks(Range):
@@ -492,6 +502,8 @@ class ShopSanity(Toggle):
 class ProgressiveFloor(Toggle):
     """Require Progressive Floor items for upward escalators within each ten-floor band.
     The 10->11, 20->21, 30->31 and 40->41 transitions are exempt.
+    For goals 51F and above, copies beyond 36 allow one carried item each
+    through the 41F/51F entry doors. Escalators above 40F are not locked.
     Existing native boss requirements still apply. Disabled by default.
     """
     display_name = "Progressive Floor"
@@ -500,8 +512,9 @@ class ProgressiveFloor(Toggle):
 
 class ProgressiveFloorQuantity(Range):
     """Progressive Floor items in the pool when enabled. Minimums for goals
-    10F/20F/30F/40F are 9/18/27/36. Extra copies have no effect after all
-    required floors are unlocked. Received items are not consumed by travel.
+    10F/20F/30F/40F are 9/18/27/36; goals 51F+ require at least 40.
+    Copies beyond 36 increase the 41F/51F entry-door item allowance.
+    Received items are not consumed by travel.
     """
     display_name = "Progressive Floor Quantity"
     range_start = 0
@@ -568,6 +581,19 @@ class TengokumonGoldChestChecks(GoldChestChecks):
     """Gold chest checks in EACH50-floor Tengoku band before the goal."""
     display_name='Tengokumon Gold Chest Checks Per Fifty Floors'
 
+class TDMSanity(Toggle):
+    """Include TDM score, rank and per-rank victory checks up to the goal's rank cap.
+    TDM goals always enable these checks, even when this option is disabled.
+    """
+    display_name = "TDMSanity"
+
+class TDMVictoryChecksPerRank(Range):
+    """Victory checks for each eligible opponent rank; one successful raid awards one check."""
+    display_name = "TDM Victory Checks Per Rank"
+    range_start = 0
+    range_end = 1000
+    default = 5
+
 @dataclass
 class LetItDieOptions(PerGameCommonOptions):
     """Player-configurable options in the approved 50WOLF order."""
@@ -609,6 +635,8 @@ class LetItDieOptions(PerGameCommonOptions):
     equipment_upgrade_steps: EquipmentUpgradeSteps
     group_armor_sets: GroupArmorSets
     goal: Goal
+    tdm_sanity: TDMSanity
+    tdm_victory_checks_per_rank: TDMVictoryChecksPerRank
     progressive_floor: ProgressiveFloor
     progressive_floor_quantity: ProgressiveFloorQuantity
     scratch_checks: ScratchChecks

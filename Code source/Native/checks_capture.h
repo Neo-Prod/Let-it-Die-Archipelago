@@ -40,6 +40,10 @@ static int r25_capture(R15Queue*q,uint32_t tid,const R15Context*bound,const R25O
     if(!expected_node||!expected_origin||o->call.node!=expected_node||o->call.origin!=expected_origin||
        !r7_accepted_setdeath_label(&o->call,o->argument,&o->before,&o->after))return 0;
     if(o->rotation_verified!=1||!r15_equal(o->rotation,"4HMA\0",5)||!o->epoch)return 0;
+    /* Combat callbacks also occur outside the tower (for example TDM).
+       Such deaths are ineligible, not malformed tower transport frames. */
+    if(!r15_ascii(o->floor,sizeof(o->floor))||!r15_ascii(o->area,sizeof(o->area))||
+       !r22_map_floor(o->floor,o->area))return 0;
     if(o->classes&((1u<<17)|(1u<<18)|(1u<<19)))return 0;
     if(!(o->classes&0x1fffbu))return 0; /* No known enemy classification. */
     R15Frame f;r15_zero(&f,sizeof(f));f.context=*bound;f.kind=R15_EVENT;f.epoch=o->epoch;f.flags=3;

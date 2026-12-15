@@ -193,6 +193,9 @@ def prepare_local_slot(
     )
     key = local_slot_key(identity)
 
+    from .TDMMasterPatch import require_native as require_tdm_native
+    require_tdm_native(request.game_root,slot_data)
+
     # Pair the native output views BEFORE touching the dedicated master copy.
     from .PlayerMasterData import require_player_stats_native, restore_shared_fighter_tables
     native_stats_sha = require_player_stats_native(request.game_root)
@@ -269,6 +272,14 @@ def prepare_local_slot(
     from .ShopMasterPatch import apply_shop_master_policy
     apply_shop_master_policy(ap_masters, slot_directory=slot_dir,
         source_db=request.game_root / "BrgGame" / "Content" / "masters.db", slot_data=slot_data)
+
+    from .TDMMasterPatch import apply_tdm_master_policy
+    apply_tdm_master_policy(ap_masters,slot_directory=slot_dir,
+        source_db=request.game_root / "BrgGame" / "Content" / "masters.db",slot_data=slot_data)
+
+    from .FacilityLevels import apply_facility_levels
+    if apply_facility_levels(ap_save, slot_directory=slot_dir):
+        bridge_log(request.bridge_dir, "AP FACILITIES R389: KC safe and Lithium tank set to level 50; dedicated AP save backed up.")
 
     restored = restore_shared_fighter_tables(ap_masters, slot_directory=slot_dir,
         source_db=request.game_root / "BrgGame" / "Content" / "masters.db")
@@ -588,6 +599,7 @@ class LetItDieContext(CommonContext):
                 # compiled into the native mod anymore.
                 starting_fighter_grade=int(slot_data["starting_fighter_grade"]),
                 player_only_stats=1,
+                tdm_thresholds_schema=int(bool(slot_data.get("tdm",{}).get("enabled",False))),
                 **StatGains.result_fields(slot_data),
                 starting_hp=int(slot_data["starting_hp"]),
                 starting_stm=int(slot_data["starting_stm"]),

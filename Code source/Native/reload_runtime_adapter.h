@@ -45,6 +45,9 @@ typedef struct LidReloadRuntime {
     LidReloadCapacityValues capacities;unsigned capacity_ready;
 } LidReloadRuntime;
 static LidReloadRuntime g_reload_runtime;
+#if LID_CHECKS_DELIVERY_ENABLED && LID_CHECKS_ROTATION_ENABLED
+static void checks_rotation_core_completed(unsigned result);
+#endif
 static int progress_reload_attach_override(BYTE*,LidReloadAttachOverride*);
 static unsigned progress_reload_phase(void){return __atomic_load_n(&g_reload_runtime.phase,__ATOMIC_ACQUIRE);}
 static void progress_reload_phase_set(unsigned p){__atomic_store_n(&g_reload_runtime.phase,p,__ATOMIC_RELEASE);}
@@ -73,7 +76,7 @@ static int progress_reload_build_path(wchar_t*out,size_t cap,const wchar_t*name)
     for(i=0;name[i];i++){if(n+1>=cap)return 0;out[n++]=name[i];}out[n]=0;return 1;
 }
 /* Exact known file sizes bound one-time temporary allocations. The EXE is
-   45,069,312 bytes on disk, not its much larger virtual/BSS image. */
+   44,858,368 bytes on disk, not its much larger virtual/BSS image. */
 static int progress_reload_hash_module(void*module,DWORD size,const BYTE*expected){
     LidReloadRuntime*r=&g_reload_runtime;BYTE*bytes=0;BYTE digest[32];HANDLE h;void*algorithm=0;
     DWORD path_size,got,total=0,want;int good=0;
@@ -98,25 +101,25 @@ done:
 static int progress_reload_idle_valid(void){
     LidReloadRuntime*r=&g_reload_runtime;BYTE*exe=r->exe;
     return r->idle_held&&progress_reload_thread(0)==r->writer&&
-        readable_range(exe+0xf8a5390,0x78)&&readable_range(exe+0xf8a5490,0x78)&&
-        lid_reload_request_pointer(exe+0xf8a5390,0)==exe+0x212d468&&
-        lid_reload_request_pointer(exe+0xf8a5490,0)==exe+0x212d468&&
-        !lid_reload_request_pointer(exe+0xf8a5390,0x40)&&!lid_reload_request_pointer(exe+0xf8a5490,0x40);
+        readable_range(exe+0xf8735a0,0x78)&&readable_range(exe+0xf8736a0,0x78)&&
+        lid_reload_request_pointer(exe+0xf8735a0,0)==exe+0x20f8c88&&
+        lid_reload_request_pointer(exe+0xf8736a0,0)==exe+0x20f8c88&&
+        !lid_reload_request_pointer(exe+0xf8735a0,0x40)&&!lid_reload_request_pointer(exe+0xf8736a0,0x40);
 }
 static int progress_reload_idle_begin(void){
     LidReloadRuntime*r=&g_reload_runtime;BYTE*exe=r->exe;
-    if(r->idle_held||progress_reload_thread(0)!=r->writer||!readable_range(exe+0xf8a5390,0x78)||
-       !readable_range(exe+0xf8a5490,0x78)||lid_reload_request_pointer(exe+0xf8a5390,0)!=exe+0x212d468||
-       lid_reload_request_pointer(exe+0xf8a5490,0)!=exe+0x212d468)return 0;
-    if(!g_progress_gate_ops.try_enter(exe+0xf8a53a8))return 0;
-    if(!g_progress_gate_ops.try_enter(exe+0xf8a54a8)){g_progress_gate_ops.leave(exe+0xf8a53a8);return 0;}
+    if(r->idle_held||progress_reload_thread(0)!=r->writer||!readable_range(exe+0xf8735a0,0x78)||
+       !readable_range(exe+0xf8736a0,0x78)||lid_reload_request_pointer(exe+0xf8735a0,0)!=exe+0x20f8c88||
+       lid_reload_request_pointer(exe+0xf8736a0,0)!=exe+0x20f8c88)return 0;
+    if(!g_progress_gate_ops.try_enter(exe+0xf8735b8))return 0;
+    if(!g_progress_gate_ops.try_enter(exe+0xf8736b8)){g_progress_gate_ops.leave(exe+0xf8735b8);return 0;}
     r->idle_held=1;
     if(progress_reload_idle_valid())return 1;
-    r->idle_held=0;g_progress_gate_ops.leave(exe+0xf8a54a8);g_progress_gate_ops.leave(exe+0xf8a53a8);return 0;
+    r->idle_held=0;g_progress_gate_ops.leave(exe+0xf8736b8);g_progress_gate_ops.leave(exe+0xf8735b8);return 0;
 }
 static void progress_reload_idle_end(void){
     LidReloadRuntime*r=&g_reload_runtime;if(!r->idle_held)return;
-    r->idle_held=0;g_progress_gate_ops.leave(r->exe+0xf8a54a8);g_progress_gate_ops.leave(r->exe+0xf8a53a8);
+    r->idle_held=0;g_progress_gate_ops.leave(r->exe+0xf8736b8);g_progress_gate_ops.leave(r->exe+0xf8735b8);
 }
 static int progress_reload_patch_quiet(void*c){(void)c;return progress_reload_idle_valid();}
 static int progress_reload_patch_read(void*c,const void*p,size_t n){(void)c;return readable_range(p,n);}
@@ -140,8 +143,8 @@ static int progress_reload_json_window(void*unused){
         return LID_RELOAD_GATE_VIEW(&current,0)&&lid_progress_gate_same_view(&current,&g_progress_apply_lease.view);
     }
     return p==LID_RR_LOADING&&tid==r->request_thread&&r->boundary.stage==LID_BOUNDARY_BUSY&&
-        !r->idle_held&&!r->request_lease.held&&readable_range(r->exe+0xf8a4ed0,8)&&
-        lid_reload_request_pointer(r->exe+0xf8a4ed0,0)==r->handler;
+        !r->idle_held&&!r->request_lease.held&&readable_range(r->exe+0xf873100,8)&&
+        lid_reload_request_pointer(r->exe+0xf873100,0)==r->handler;
 }
 static void*progress_reload_json_allocate(void*c,size_t n){(void)c;return g_tbb_malloc(n);}
 static void progress_reload_json_release(void*c,void*p){(void)c;if(p)g_tbb_free(p);}
@@ -157,9 +160,9 @@ static int progress_reload_bind_json(BYTE*exe){
 }
 static int progress_reload_request_identity(const LidBoundaryArgs*a,void*caller){
     LidReloadRuntime*r=&g_reload_runtime;void*handler;
-    if(!a||caller!=r->exe+0x115e619||!readable_range(r->exe+0xf8a4ed0,8))return 0;
-    handler=lid_reload_request_pointer(r->exe+0xf8a4ed0,0);
-    return handler&&readable_range(handler,0x418)&&lid_reload_request_pointer(handler,0)==r->exe+0x2110ba0&&
+    if(!a||caller!=r->exe+0x115c839||!readable_range(r->exe+0xf873100,8))return 0;
+    handler=lid_reload_request_pointer(r->exe+0xf873100,0);
+    return handler&&readable_range(handler,0x418)&&lid_reload_request_pointer(handler,0)==r->exe+0x20dd790&&
         (BYTE*)handler+0x410==(BYTE*)a->self;
 }
 static int progress_reload_validate(void*c,const LidBoundaryArgs*a){
@@ -174,9 +177,9 @@ static int progress_reload_reserve(void*c){
     LidReloadRuntime*r=&g_reload_runtime;LidReloadRequestView view={0};LidReloadProxyGuard proxy;
     char line[192];size_t n=0;int status;unsigned attempts=0;unsigned long long start=0,now=0;
     const char*reason=0;(void)c;
-    view.generation=progress_native_game(r->exe);view.request_runner=r->exe+0xf8a5390;view.save_runner=r->exe+0xf8a5490;
-    view.runner_vtable=r->exe+0x212d468;view.handler=r->handler;view.handler_vtable=r->exe+0x2110ba0;
-    view.core_self=r->args.self;view.current_request_global=(void**)(r->exe+0xf8a4ed0);view.writer_thread=r->writer;
+    view.generation=progress_native_game(r->exe);view.request_runner=r->exe+0xf8735a0;view.save_runner=r->exe+0xf8736a0;
+    view.runner_vtable=r->exe+0x20f8c88;view.handler=r->handler;view.handler_vtable=r->exe+0x20dd790;
+    view.core_self=r->args.self;view.current_request_global=(void**)(r->exe+0xf873100);view.writer_thread=r->writer;
     view.ownership_verified=g_progress_runtime_mutex.owned&&!g_progress_runtime_mutex.poisoned&&g_progress_runtime_mutex.owner_thread==r->writer;
     view.callsite_verified=progress_reload_request_identity(&r->args,r->caller);
     view.transaction_active=g_progress_host.active||g_progress_host.poisoned||!g_progress_host.grant_published||
@@ -264,9 +267,9 @@ static int progress_reload_projection(void*c,void*soul){
     LidReloadCapacityValues restored={0};int selected_record,slot,skill_target,bag_target;
     (void)c;strings.readable=progress_native_readable;
     if(progress_reload_phase()==LID_RR_FAILED)return 0;
-    if(!soul||!readable_range(soul,0x39c)||!readable_range(r->exe+0xf8b5090,4))return 0;
+    if(!soul||!readable_range(soul,0x39c)||!readable_range(r->exe+0xf875b90,4))return 0;
     /* RPC Soul[0] comes from F8B0124, NOT the account UID at F8B0088. */
-    value=lid_wire_r32(r->exe+0xf8b5090);
+    value=lid_wire_r32(r->exe+0xf875b90);
     if(!value||value>2147483647u)return 0;
     do{digits[n++]=(wchar_t)('0'+value%10);value/=10;}while(value);
     for(i=0;i<(int)n;i++)if(r->source.snapshot.uid[i]!=(unsigned short)digits[n-1-(size_t)i])return 0;
@@ -423,12 +426,15 @@ static unsigned char progress_reload_core_dispatch(const LidBoundaryArgs*a,void*
     LID_PERF_END(handoff_time,6,"core_handoff_wait",(int)p);
     if(p==LID_RR_READY){LID_PERF_BEGIN(return_time);
         result=r->hooks.core(a->self,a->response,a->request_json,a->soul,a->entry_item,a->use_elevator,a->debug_template);
+#if LID_CHECKS_DELIVERY_ENABLED && LID_CHECKS_ROTATION_ENABLED
+        checks_rotation_core_completed(result);
+#endif
         LID_PERF_END(return_time,7,"return_native_core",result);return result;}
     if(p==LID_RR_LOADING){progress_reload_fail("AP RELOAD R26AE: reentrant core refused.");return 0;}
     if(p!=LID_RR_ARMED)return 0;
     expected=LID_RR_ARMED;
     if(!__atomic_compare_exchange_n(&r->phase,&expected,LID_RR_LOADING,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return 0;
-    r->args=*a;r->caller=caller;r->handler=lid_reload_request_pointer(r->exe+0xf8a4ed0,0);
+    r->args=*a;r->caller=caller;r->handler=lid_reload_request_pointer(r->exe+0xf873100,0);
     r->request=(unsigned long long)(uintptr_t)r->handler;r->request_thread=tid;
     r->body_before=g_v070_last_body;r->hub_before=__atomic_load_n(&g_hub_entry_signal.serial,__ATOMIC_ACQUIRE);
     result=lid_boundary_call(&r->boundary,&ops,a,1,r->epoch,r->request);
@@ -487,11 +493,11 @@ static int progress_reload_prepare(BYTE*exe){
     r->io.hash=(LidCngHash)lid_get_export(bcrypt,"BCryptHash");r->io.algorithm_close=(LidCngClose)lid_get_export(bcrypt,"BCryptCloseAlgorithmProvider");
     r->proxy=lid_find_module_ascii("dinput8.dll");
     if(!r->clock||!r->io.algorithm||!r->io.hash||!r->io.algorithm_close||!r->proxy||
-       !progress_reload_hash_module(exe,45076480,lid_wire_game)||!progress_reload_hash_module(r->proxy,31232,lid_reload_proxy_sha)||
+       !progress_reload_hash_module(exe,44858368,lid_wire_game)||!progress_reload_hash_module(r->proxy,31232,lid_reload_proxy_sha)||
        !progress_reload_build_path(r->save_path,1120,L"brggame.sav"))return 0;
     r->proxy_verified=1;
     r->bridge.hooks=&r->hooks;r->bridge.boundary=&r->boundary;r->bridge.context=&r->source;
-    r->bridge.runner=exe+0xf8a5490;r->bridge.apply_return=exe+0x1108d03;
+    r->bridge.runner=exe+0xf8736a0;r->bridge.apply_return=exe+0x110b793;
     r->bridge.thread_id=progress_reload_thread;r->bridge.capture=lid_reload_bound_source_capture;
     if(!progress_reload_idle_begin())return 0;
     if(!progress_reload_proxy_read(&proxy)){progress_reload_idle_end();return 0;}
@@ -501,6 +507,7 @@ static int progress_reload_prepare(BYTE*exe){
         log_ascii("AP PLAYER STATS R347: publication refused; player-only reload not admitted.");return 0;
     }
 #endif
+    tdm_prepare_at_idle();
 #if LID_MASTERY_ENABLED
     (void)mastery_retained_prepare_at_idle();
 #endif

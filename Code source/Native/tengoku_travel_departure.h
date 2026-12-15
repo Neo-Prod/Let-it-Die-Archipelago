@@ -72,10 +72,10 @@ static int lid_travel_departure_prepare(LidTravelDeparture*out,void*game,void*ui
        !lid_travel_departure_void(r,"CaptureEscalatorColor",&m.capture)||
        !lid_travel_departure_void(r,"SetupLoadingEscalatorColors",&m.colors)||
        !lid_travel_departure_void(p,"ResetFloorState",&m.reset)||!lid_travel_departure_action(game,&m))return 0;
-    BYTE*entry=g_progress_event_exe+0x1591a0;
+    BYTE*entry=g_progress_event_exe+0x15a490;
     if(!readable_range(entry,sizeof(prefix))||!lid_wire_equal(entry,prefix,sizeof(prefix)))return 0;
     /* FName find-only: mode0 returns None if absent, never inserts a name. */
-    ((void(WINAPI*)(uint64_t*,const wchar_t*,int,int,int))(g_progress_event_exe+0x1591a0))(&m.event_name,L"BrgActivateEscalator",0,0,1);
+    ((void(WINAPI*)(uint64_t*,const wchar_t*,int,int,int))(g_progress_event_exe+0x15a490))(&m.event_name,L"BrgActivateEscalator",0,0,1);
     BYTE named[0x50]={0};lid_memcpy(named+0x48,&m.event_name,8);
     if(!m.event_name||!progress_event_name_is(named,"BrgActivateEscalator"))return 0;
     m.game_class=*(void**)((BYTE*)game+0x50);m.ui_class=*(void**)((BYTE*)ui+0x50);

@@ -22,7 +22,7 @@ def core_goal(goal):
  return 40 if goal>=51 else goal
 
 def policy(options):
- if int(options.goal.value)<51:return None
+ if int(options.goal.tower_floor)<51:return None
  return validate_policy(dict(schema=1,quantity=int(options.tengoku_hater_checks.value),chance=int(options.tengoku_hater_check_chance.value),pity=bool(options.tengoku_hater_pity.value)))
 
 def validate_policy(value):

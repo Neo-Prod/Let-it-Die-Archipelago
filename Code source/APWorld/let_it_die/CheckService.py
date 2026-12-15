@@ -1,5 +1,7 @@
 """Candidate check delivery; no networking until the caller supplies send_msgs."""
 import hashlib,json
+from functools import cached_property
+from . import TDM
 from dataclasses import dataclass
 from pathlib import Path
 from . import CheckCatalogue,Locations,MasteryCatalogue
@@ -37,6 +39,10 @@ class CheckConfig:
     mastery_policy:object=None
     hazama_policy:object=None
     tengoku_policy:object=None
+    tdm_policy:object=None
+
+    @cached_property
+    def tdm_ids(self):return frozenset(row['code']for row in TDM.checks(self.tdm_policy))
 
     @property
     def momoka_ids(self):return frozenset(offer.location for offer in self.shop_offers)
@@ -45,10 +51,11 @@ class CheckConfig:
     @property
     def shop_ids(self):return self.momoka_ids|self.tower_shop_ids
     @property
-    def all_ids(self):return self.ids|self.shop_ids
+    def all_ids(self):return self.ids|self.shop_ids|self.tdm_ids
 
 def validate_catalogue(slot_data,checked,missing):
     if type(slot_data) is not dict:raise ValueError('slot data')
+    tdm_policy=TDM.from_slot(slot_data);tdm_ids=frozenset(r['code']for r in TDM.checks(tdm_policy));tdm_count=len(tdm_ids)
     packet=slot_data.get('checks')
     tracker=slot_data.get('tracker',{})
     option_names_schema(tracker)
@@ -109,7 +116,7 @@ def validate_catalogue(slot_data,checked,missing):
         minimum=CheckCatalogue.integer(packet['minimum_screamer_checks_per_band'],0,CheckCatalogue.SCREAMER_CAP)
         generation_options=tracker.get('options')
         if type(generation_options) is not dict or type(generation_options.get('minimum_screamer_checks_per_band')) is not int or generation_options['minimum_screamer_checks_per_band']!=minimum:raise ValueError('Screamer minimum option/catalogue mismatch')
-    expected=CheckCatalogue.build(rows,goal,max(0,item_count-shop_count),packet['tuber_checks_per_version'],
+    expected=CheckCatalogue.build(rows,goal,max(0,item_count-shop_count-tdm_count),packet['tuber_checks_per_version'],
         include_visits=packet['schema']==2,exclude_forcemen=version>=2,room_tubers=version>=3,
         chest_quotas=packet['chest_checks_per_band'] if version>=4 else None,
         material_quotas=packet['material_checks_per_type'] if version>=5 else None,
@@ -119,21 +126,22 @@ def validate_catalogue(slot_data,checked,missing):
         upper_visits=bool(visit_schema))
     if type(packet['locations']) is not list or len(packet['locations'])>50000:raise ValueError('catalogue capacity')
     if canonical(packet['locations'])!=canonical(expected['checks']) or packet['goal_name']!=expected['goal_name']:raise ValueError('catalogue differs from local definitions')
-    for key,value in (('fixed_location_count',expected['fixed_count']+shop_count),('screamer_location_count',sum(expected['screamer_counts']))):
+    for key,value in (('fixed_location_count',expected['fixed_count']+shop_count+tdm_count),('screamer_location_count',sum(expected['screamer_counts']))):
         if CheckCatalogue.integer(slot_data.get(key),0,50000)!=value:raise ValueError('catalogue count mismatch')
     names=Location.__dataclass_fields__
     locations=tuple(Location(**{k:v for k,v in check.items() if k in names}) for check in expected['checks'])
     ids=frozenset(loc.code for loc in locations);done=id_set(checked);todo=id_set(missing)
-    if ids&shop_ids:raise ValueError('shop/combat location collision')
-    if len(ids|shop_ids)>50000:raise ValueError('combined check catalogue capacity')
-    if done&todo or done|todo!=ids|shop_ids:raise ValueError('server locations differ from active catalogue')
+    if ids&shop_ids or (ids|shop_ids)&tdm_ids:raise ValueError('shop/combat/TDM location collision')
+    if len(ids|shop_ids|tdm_ids)>50000:raise ValueError('combined check catalogue capacity')
+    if done&todo or done|todo!=ids|shop_ids|tdm_ids:raise ValueError('server locations differ from active catalogue')
     descriptor={'checks':packet,'chance':chance}
+    if tdm_policy and tdm_policy['enabled']:descriptor['tdm']=tdm_policy
     if packet['schema']==2:descriptor['pity']=pity
     if shop_offers:descriptor['shops']=slot_data['shops']
     if tower_offers:descriptor['tower_shops']=slot_data['tower_shops']
     fingerprint=hashlib.sha256(canonical(descriptor).encode()).hexdigest()
     return CheckConfig(goal,chance,locations,ids,fingerprint,pity,version,shop_offers,tower_offers,
-                       MasteryCatalogue.from_slot(slot_data),hazama,tengoku)
+                       MasteryCatalogue.from_slot(slot_data),hazama,tengoku,tdm_policy)
 
 class CheckService:
     def __init__(self,directory,context:Context,config:CheckConfig):
@@ -195,7 +203,7 @@ class CheckService:
         # Also drains after a previous callback failure, even if file unchanged.
         return self.session.consume(self._record)
     async def publish(self,now,send_msgs,goal_status):
-        packet=self.outbox.packet();goal=self.outbox.state['goal']
+        packet=self.outbox.packet();goal=self.outbox.state['goal'] and not (self.config.tdm_policy and self.config.tdm_policy['goal_rank']>=0)
         if not packet and not goal:return False
         if self.last_send is not None and now-self.last_send<5:return False
         self.last_send=now

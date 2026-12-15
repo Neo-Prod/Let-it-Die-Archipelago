@@ -12,7 +12,7 @@ from .CheckWire import Context
 SIZE=256
 REQUEST,READY=1,2
 MAGIC=b'LIDMAT01'
-BUILD=bytes.fromhex('762e91f8f16e2f36f2c47631923650e853c44a881e380163dfd83213c19f901d')
+BUILD=bytes.fromhex('81221dd8d356cd9e7de4b902b2b8b13398669b45998599a5243d12c966384648')
 REQUEST_FILE='material_client_capability.bin'
 READY_FILE='material_native_capability.bin'
 

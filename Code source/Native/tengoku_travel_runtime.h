@@ -100,10 +100,10 @@ static int lid_travel_menu_start(void*parent,void*ui){
         g_travel_menu=g_travel_parent=g_travel_ui=0;g_travel_count=0;g_travel_selected=52;
     }
     if(lid_travel_object(ui,m->ui_simple)||g_travel_menu||!progress_native_writable((BYTE*)ui+m->ui_simple,8)||
-       !readable_range(image+0x2813d20,8)||(log=*(void**)(image+0x2813d20))==0){lid_travel_trace(0,1,0);return 0;}
+       !readable_range(image+0x27e1f20,8)||(log=*(void**)(image+0x27e1f20))==0){lid_travel_trace(0,1,0);return 0;}
     unsigned choices[41],n=lid_travel_choices(g_checks_delivery.travel.goal,__atomic_load_n(&g_checks_delivery.travel.unlocked,__ATOMIC_ACQUIRE),choices);
     if(!n){lid_travel_trace(0,2,0);return 0;}
-    void*menu=((void*(WINAPI*)(void*,void*,uint64_t,uint64_t,void*,void*,void*,void*))(image+0x1666c0))(m->simple_class,ui,0,0,0,log,0,0);
+    void*menu=((void*(WINAPI*)(void*,void*,uint64_t,uint64_t,void*,void*,void*,void*))(image+0x1677c0))(m->simple_class,ui,0,0,0,log,0,0);
     if(!menu||!readable_range(menu,0x58)||*(void**)((BYTE*)menu+0x50)!=m->simple_class||*(void**)((BYTE*)menu+0x40)!=ui){lid_travel_trace(0,3,0);return 0;}
     *(void**)((BYTE*)ui+m->ui_simple)=menu; /* GC root before Initialize can allocate. */
     if(!lid_travel_event(menu,&m->initialize,0)||lid_travel_object(menu,m->simple_ui)!=ui){lid_travel_trace(0,4,0);goto failed;}
@@ -189,7 +189,7 @@ static uint64_t WINAPI lid_travel_resolve(void*self,void*out,const wchar_t*floor
     uint64_t result=g_travel_resolve_original(self,out,floor,area,unit);DWORD error=g_win.GetLastError();
     /* This is the native request thread. Never call owner/world/reflection
        helpers here. Queue context is immutable after release initialization. */
-    if(!g_travel_installed||!(result&255)||caller!=(uintptr_t)g_progress_event_exe+0x1214781||
+    if(!g_travel_installed||!(result&255)||caller!=(uintptr_t)g_progress_event_exe+0x12044c1||
        __atomic_load_n(&g_checks_delivery.state,__ATOMIC_ACQUIRE)!=R26_ACTIVE||
        __atomic_load_n(&g_checks_delivery.stop,__ATOMIC_ACQUIRE)||
        __atomic_load_n(&g_checks_delivery.travel.state,__ATOMIC_ACQUIRE)!=1||!g_checks_delivery.travel.enabled||
@@ -202,7 +202,7 @@ static uint64_t WINAPI lid_travel_resolve(void*self,void*out,const wchar_t*floor
         __atomic_load_n(&g_hub_entry_signal.serial,__ATOMIC_ACQUIRE),g_checks_delivery.travel.goal,
         __atomic_load_n(&g_checks_delivery.travel.unlocked,__ATOMIC_ACQUIRE),&destination))goto end;
     if(destination!=52){uint16_t id[13];if(!lid_travel_floor_id(destination,id))goto end;
-        ((void(WINAPI*)(RawFString*,const uint16_t*))(g_progress_event_exe+0x19870))(values,id);}
+        ((void(WINAPI*)(RawFString*,const uint16_t*))(g_progress_event_exe+0x19c20))(values,id);}
     char line[128];size_t at=0;line[0]=0;append_ascii(line,sizeof(line),&at,"AP TENGOKU TRAVEL R369: request permit consumed; destination=");append_dec(line,sizeof(line),&at,destination);line[at]=0;log_ascii(line);
 end:g_travel_error_set(error);return result;
 }
@@ -229,7 +229,7 @@ static int lid_travel_gate(void*input,void*game,void*ui,void*stage,void**out){
        its global cache in an advanced template starting directly at51. */
     if(!readable_range(p->unit.function,0xf8)||!(*(unsigned*)((BYTE*)p->unit.function+0xd0)&0x400)||
        *(unsigned short*)((BYTE*)p->unit.function+0xd4)||
-       *(void**)((BYTE*)p->unit.function+0xf0)!=g_progress_event_exe+0x100bb00||
+       *(void**)((BYTE*)p->unit.function+0xf0)!=g_progress_event_exe+0x100c750||
        !lid_travel_event(stage,&p->unit,parameters))return 0;
     RawFString*unit=(RawFString*)(parameters+p->unit.offset[1]);
     int normal=*(unsigned*)(parameters+p->unit.offset[2])==1&&lid_travel_string(unit,L"HEAVEN_GOAL_V01",32);
@@ -333,25 +333,25 @@ static int lid_travel_install(void){
     static const BYTE resolve_prefix[21]={0x40,0x55,0x53,0x56,0x57,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x8d,0xac,0x24,0xd8,0xfd,0xff,0xff};
     static const BYTE construct_prefix[16]={0x48,0x8b,0xc4,0x4c,0x89,0x40,0x18,0x57,0x41,0x54,0x41,0x56,0x48,0x83,0xec,0x70};
     static const BYTE assign_prefix[16]={0x48,0x89,0x5c,0x24,0x08,0x57,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0x09};
-    static const BYTE resolver_call[5]={0xe8,0xdf,0x42,0xf3,0xff};
-    if(!image||!readable_range(image+0x1666c0,16)||!lid_wire_equal(image+0x1666c0,construct_prefix,16)||
-       !readable_range(image+0x19870,16)||!lid_wire_equal(image+0x19870,assign_prefix,16)||
-       !readable_range(image+0x121477c,5)||!lid_wire_equal(image+0x121477c,resolver_call,5))return 0;
+    static const BYTE resolver_call[5]={0xe8,0xdf,0x3a,0xf4,0xff};
+    if(!image||!readable_range(image+0x1677c0,16)||!lid_wire_equal(image+0x1677c0,construct_prefix,16)||
+       !readable_range(image+0x19c20,16)||!lid_wire_equal(image+0x19c20,assign_prefix,16)||
+       !readable_range(image+0x12044bc,5)||!lid_wire_equal(image+0x12044bc,resolver_call,5))return 0;
     /* R378: StartWait is owned by Momoka stock events. The former inline
        diagnostic only counted calls and made its strict stock prefix fail.
        Native selector entry/departure does not depend on that observer. */
-    if(!hook_install(&g_travel_collision_hook,image+0x723790,(void*)lid_travel_collision_exec,collision_prefix,sizeof(collision_prefix)))goto failed;
+    if(!hook_install(&g_travel_collision_hook,image+0x723410,(void*)lid_travel_collision_exec,collision_prefix,sizeof(collision_prefix)))goto failed;
     g_travel_collision_original=(LidTravelExec)g_travel_collision_hook.trampoline;
-    if(!hook_install(&g_travel_resolve_hook,image+0x1148a60,(void*)lid_travel_resolve,resolve_prefix,sizeof(resolve_prefix)))goto failed;
+    if(!hook_install(&g_travel_resolve_hook,image+0x1147fa0,(void*)lid_travel_resolve,resolve_prefix,sizeof(resolve_prefix)))goto failed;
     g_travel_resolve_original=(LidTravelResolve)g_travel_resolve_hook.trampoline;
     static const BYTE input_prefix[18]={0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x6c,0x24,0x20,0x56,0x57,0x41,0x56,0x48,0x83,0xec,0x20};
     static const BYTE end_prefix[18]={0x48,0x89,0x5c,0x24,0x08,0x57,0x48,0x83,0xec,0x20,0x48,0xff,0x42,0x24,0x48,0x8b,0x42,0x24};
-    if(!hook_install(&g_travel_input_hook,image+0x10446e0,(void*)lid_travel_input_exec,input_prefix,sizeof(input_prefix)))goto failed;
+    if(!hook_install(&g_travel_input_hook,image+0x1043980,(void*)lid_travel_input_exec,input_prefix,sizeof(input_prefix)))goto failed;
     g_travel_input_original=(LidTravelExec)g_travel_input_hook.trampoline;
-    if(!hook_install(&g_travel_end_hook,image+0x10689a0,(void*)lid_travel_end_exec,end_prefix,sizeof(end_prefix)))goto failed;
+    if(!hook_install(&g_travel_end_hook,image+0x1073270,(void*)lid_travel_end_exec,end_prefix,sizeof(end_prefix)))goto failed;
     g_travel_end_original=(LidTravelExec)g_travel_end_hook.trampoline;
     static const BYTE return_prefix[20]={0x40,0x57,0x48,0x83,0xec,0x40,0x48,0xc7,0x44,0x24,0x20,0xfe,0xff,0xff,0xff,0x48,0x89,0x5c,0x24,0x50};
-    if(!hook_install(&g_travel_return_hook,image+0x106bcb0,(void*)lid_travel_return_exec,return_prefix,sizeof(return_prefix)))goto failed;
+    if(!hook_install(&g_travel_return_hook,image+0x106db00,(void*)lid_travel_return_exec,return_prefix,sizeof(return_prefix)))goto failed;
     g_travel_return_original=(LidTravelReturnExec)g_travel_return_hook.trampoline;
     g_travel_installed=1;log_ascii("AP TENGOKU TRAVEL R377: native selector, next-floor arrival and return-machine observers installed.");return 1;
 failed:hook_remove(&g_travel_return_hook);hook_remove(&g_travel_end_hook);hook_remove(&g_travel_input_hook);hook_remove(&g_travel_resolve_hook);hook_remove(&g_travel_collision_hook);return 0;
@@ -362,11 +362,11 @@ static void lid_travel_boundary(DWORD owner){
     uint64_t now=g_checks_delivery.disk.ops.clock();if(now<g_travel_next)return;g_travel_next=now+5000;
     BYTE*image=g_progress_event_exe;
     static const BYTE find_prefix[19]={0x40,0x55,0x56,0x57,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x81,0xec,0x80,0,0,0};
-    if(!readable_range(image+0x28df848,4)||!readable_range(image+0x280937c,4)||*(unsigned*)(image+0x28df848)||*(unsigned*)(image+0x280937c))return;
-    if(!readable_range(image+0x16cab0,19)||!lid_wire_equal(image+0x16cab0,find_prefix,19))return;
+    if(!readable_range(image+0x28ada48,4)||!readable_range(image+0x27d757c,4)||*(unsigned*)(image+0x28ada48)||*(unsigned*)(image+0x27d757c))return;
+    if(!readable_range(image+0x16dbb0,19)||!lid_wire_equal(image+0x16dbb0,find_prefix,19))return;
     ++g_travel_attempts;void*kernel=lid_find_module_ascii("kernel32.dll");
     if(!kernel||(g_travel_error_set=(void(WINAPI*)(DWORD))lid_get_export(kernel,"SetLastError"))==0)return;
-    StaticFindObjectFn find=(StaticFindObjectFn)(image+0x16cab0);
+    StaticFindObjectFn find=(StaticFindObjectFn)(image+0x16dbb0);
     void*simple=find(0,(void*)(LONG_PTR)-1,L"BrgGame.Default__BrgUIMenu_Simple",0);
     void*tengoku=find(0,(void*)(LONG_PTR)-1,L"BrgGame.Default__BrgUIMenu_TengokuMenu",0);
     void*battle=find(0,(void*)(LONG_PTR)-1,L"BrgGame.Default__BrgClosedAreaBattleEvent",0);

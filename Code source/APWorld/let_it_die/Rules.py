@@ -48,6 +48,8 @@ def set_rules(world) -> None:
             world.multiworld.get_location(check['name'],world.player).access_rule = (
                 lambda state,witnesses=witnesses: any(region.can_reach(state) and
                     (boss is None or logic.ready(state,boss)) for region,boss in witnesses))
+    for check in world.tdm_locations:
+        world.multiworld.get_location(check['name'],world.player).access_rule=lambda state,check=check:world.tdm_logic.can_check(state,check)
     goal = world.multiworld.get_location(
         world.goal_location_name,
         world.player,
@@ -55,6 +57,9 @@ def set_rules(world) -> None:
     goal.access_rule = ((lambda state:logic.tengoku_ready(state,world.check_catalogue['goal_floor']))if world.check_catalogue['goal_floor']>=101
                        else (lambda state:logic.upper_ready(state,51))if world.check_catalogue['goal_floor']>=51
                        else logic.rule(len(logic.routes) - 1))
+
+    if world.tdm_policy and world.tdm_policy['goal_rank']>=0:
+        goal.access_rule=lambda state:world.tdm_logic.ready(state,world.tdm_policy['goal_rank'])
 
     goal.place_locked_item(
         Item(

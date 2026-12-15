@@ -1,6 +1,6 @@
-# LET IT DIE Archipelago - Version 1.4
+# LET IT DIE Archipelago - Version 1.5
 name: Player{number}
-description: LET IT DIE Archipelago Version 1.4 - complete default configuration
+description: LET IT DIE Archipelago Version 1.5 - complete default configuration
 game: LET IT DIE
 LET IT DIE:
 
@@ -218,7 +218,16 @@ LET IT DIE:
 
   # Final boss. Checks above this boss's floor are excluded.
   # Choices: max_sharp, jackson, crowley, taro_gunkanyama, floor_51, floor_101, floor_151, floor_201, floor_251, floor_301, floor_351, floor_401, floor_451
+  # Additional goals: tdm_bronze_i, tdm_silver_i, tdm_gold_i,
+  # tdm_platinum_i, tdm_diamond_i. TDM goals enable TDMSanity automatically.
   goal: taro_gunkanyama
+
+  # Add TDM score/rank/victory checks up to the selected tower goal's rank cap.
+  tdm_sanity: false
+
+  # Successful raids against EACH eligible opponent rank. One victory = one check.
+  tdm_victory_checks_per_rank: 5
+
   # Require one Progressive Floor for each numbered ascent within a ten-floor band.
   # The 10->11, 20->21, 30->31 and 40->41 transitions remain exempt.
   progressive_floor: false

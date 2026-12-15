@@ -49,7 +49,7 @@ class LetItDieWorld(World):
     hater_catalogue_version = 5
     generation_schema = 2
     shop_schema = 1
-    floor_schema = 1
+    floor_schema = 2
     mastery_schema = 1
     boss_logic_schema = 2
     hazama_schema = 2
@@ -58,6 +58,7 @@ class LetItDieWorld(World):
     band_option_names_schema = 1
     tengoku_visit_schema = 1
     stat_gains_schema = 2
+    tdm_schema = 1
 
     @staticmethod
     def interpret_slot_data(slot_data: dict[str, Any]) -> dict[str, Any]:
@@ -81,8 +82,11 @@ class LetItDieWorld(World):
         """Calculate the item count before dynamic Screamer locations are created."""
 
         restore_tracker_options(self)
+        from . import TDM
+        self.tdm_policy=TDM.from_options(self.options) if self.tdm_schema else None
+        self.tdm_locations=TDM.checks(self.tdm_policy)
         self.stat_gain_table=StatGains.from_options(self.options)
-        self.floor_policy = FloorProgression.from_options(self.options)
+        self.floor_policy = FloorProgression.from_options(self.options, self.floor_schema)
         from . import MasteryCatalogue
         self.mastery_policy = MasteryCatalogue.from_options(self.options) if self.mastery_schema else None
         if self.generation_schema >= 2:
@@ -102,12 +106,15 @@ class LetItDieWorld(World):
             + self.floor_policy.pool_count
         )
 
-        self.shop_locations = ShopCatalogue.build(int(self.options.goal.value)) if self.options.shop_sanity.value else ()
+        self.shop_locations = ShopCatalogue.build(int(self.options.goal.tower_floor)) if self.options.shop_sanity.value else ()
         self.check_catalogue = Locations.build_check_catalogue(self)
-        if len(self.check_catalogue['checks']) + len(self.shop_locations) > 50000:
+        if len(self.check_catalogue['checks']) + len(self.shop_locations) + len(self.tdm_locations) > 50000:
             raise ValueError('Combined LET IT DIE check catalogue exceeds client capacity.')
         self.tower_logic = TowerLogic(self)
         self.tower_logic.validate_pool()
+        from .TDMLogic import TDMLogic
+        self.tdm_logic=TDMLogic(self)
+        self.tdm_logic.validate_pool(self.tdm_policy)
         from .MasteryLogic import MasteryLogic
         self.mastery_logic = MasteryLogic(self)
         self.mastery_logic.validate_pool(self.mastery_policy)
@@ -157,7 +164,7 @@ class LetItDieWorld(World):
         for name in Items.PREMIUM_DECAL_ITEMS:
             pool.append(self.create_item(name))
 
-        randomized_location_count = len(self.check_catalogue['checks']) + len(self.shop_locations)
+        randomized_location_count = len(self.check_catalogue['checks']) + len(self.shop_locations) + len(self.tdm_locations)
 
         while len(pool) < randomized_location_count:
             pool.append(self.create_item(self.get_filler_item_name()))
@@ -185,6 +192,7 @@ class LetItDieWorld(World):
 
         return {
             "tracker": tracker_slot_data(self),
+            **({"tdm":self.tdm_policy} if self.tdm_schema else {}),
             "stat_gains": StatGains.packet(self.stat_gain_table),
             **({"mastery":self.mastery_policy} if self.mastery_schema else {}),
             "enable_dod_arms": bool(self.options.enable_dod_arms.value),
@@ -232,15 +240,15 @@ class LetItDieWorld(World):
             "fixed_location_count": self.check_catalogue['fixed_count'] + len(self.shop_locations),
             "generated_item_count": self.generated_item_count,
             "screamer_location_count": sum(self.check_catalogue['screamer_counts']),
-            "goal": int(self.options.goal.value),
-            **(ShopCatalogue.slot_packets(int(self.options.goal.value)) if self.shop_locations else {}),
+            "goal": int(self.options.goal.tower_floor),
+            **(ShopCatalogue.slot_packets(int(self.options.goal.tower_floor)) if self.shop_locations else {}),
             "checks": {
                 "schema": 2,
                 "required_rotation": "4HMA",
                 "goal_floor": self.check_catalogue['goal_floor'],
                 "goal_name": self.check_catalogue['goal_name'],
-                **({'hazama_haters': Hazama.policy(self.options)}if self.options.goal.value>=51 else {}),
-                **({'tengoku': Tengoku.policy(self.options)}if self.options.goal.value>=101 else {}),
+                **({'hazama_haters': Hazama.policy(self.options)}if self.options.goal.tower_floor>=51 else {}),
+                **({'tengoku': Tengoku.policy(self.options)}if self.options.goal.tower_floor>=101 else {}),
                 "tuber_checks_per_version": {
                     family: int(getattr(self.options, family.lower() + '_checks').value)
                     for family in ("Scratch", "Hovering", "Bullet", "Bone", "Reversal", "Treasure")

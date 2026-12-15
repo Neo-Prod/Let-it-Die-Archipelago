@@ -118,10 +118,10 @@ class TowerLogic:
         self.stat_items = BASE_STAT_ITEMS if self.six_stats else tuple(Items.STAT_ITEMS)
         self.grouped = bool(world.options.group_armor_sets.value)
         version_routes=ROUTES if self.six_stats else PREVIOUS_ROUTES if self.modern else LEGACY_ROUTES
-        self.routes = version_routes[:GOAL_ROUTE[int(world.options.goal.value)] + 1]
-        self.upper_gates=UPPER_GATES if self.six_stats and int(world.options.goal.value)>=51 else ()
+        self.routes = version_routes[:GOAL_ROUTE[int(world.options.goal.tower_floor)] + 1]
+        self.upper_gates=UPPER_GATES if self.six_stats and int(world.options.goal.tower_floor)>=51 else ()
         self.tengoku_gates=tuple(gate for gate in TENGOKU_GATES
-            if gate.first_floor<=int(world.options.goal.value))if getattr(world,'tengoku_logic_schema',0)else ()
+            if gate.first_floor<=int(world.options.goal.tower_floor))if getattr(world,'tengoku_logic_schema',0)else ()
         self.maps = {name.removesuffix(' - Visit'): data for name, data in ROOM_VISIT_LOCATIONS.items()
                      if int(name.split('F', 1)[0]) <= world.check_catalogue['goal_floor']}
         self.map_keys = {}
@@ -199,13 +199,14 @@ class TowerLogic:
                      all(self.has_slot(state, route.armor, slot) for slot in ('head', 'body', 'legs')))))
 
     def upper_ready(self,state,floor):
-        if int(self.world.options.goal.value)<51 or not 41<=floor<=51:return False
+        if int(self.world.options.goal.tower_floor)<51 or not 41<=floor<=51:return False
         return (self.ready(state,len(self.routes)-1)
+                and (floor < 42 or self.world.floor_policy.entry_ready(state, self.player))
                 and all(self.requirement_ready(state,gate)
                         for gate in self.upper_gates if floor>=gate.first_floor))
 
     def tengoku_ready(self,state,floor):
-        return (51<=floor<=int(self.world.options.goal.value) and self.upper_ready(state,51)
+        return (51<=floor<=int(self.world.options.goal.tower_floor) and self.upper_ready(state,51)
                 and all(self.requirement_ready(state,gate)
                         for gate in self.tengoku_gates if floor>=gate.first_floor))
 
@@ -271,6 +272,8 @@ def restore_tracker_options(world):
     if payload is None:
         return
     tracker = payload.get('tracker', {})
+    world.tdm_schema=tracker.get('tdm_schema',0)
+    if type(world.tdm_schema)is not int or world.tdm_schema not in (0,1):raise ValueError('Unsupported TDM tracker schema')
     world.band_option_names_schema=option_names_schema(tracker)
     schema = tracker.get('schema')
     if type(schema) is not int or schema not in (1, 2):
@@ -305,7 +308,7 @@ def restore_tracker_options(world):
         raise ValueError('Unsupported tracker equipment progression schema')
     world.options._legacy_equipment = equipment_schema == 0
     floor_schema = tracker.get('floor_progression_schema', 0)
-    if type(floor_schema) is not int or floor_schema not in (0, 1):
+    if type(floor_schema) is not int or floor_schema not in (0, 1, 2):
         raise ValueError('Unsupported tracker Floor progression schema')
     world.floor_schema = floor_schema
     mastery_schema=tracker.get('mastery_schema',0)
@@ -318,6 +321,9 @@ def restore_tracker_options(world):
     world.shop_schema = shop_version
     names = world.options_dataclass.__annotations__
     expected = set(names) - (CHEST_OPTION_NAMES if version < 4 else set()) - (MATERIAL_OPTION_NAMES if version < 5 else set())
+    if not world.tdm_schema:
+        from .TDM import OPTION_NAMES as TDM_OPTION_NAMES
+        expected-=TDM_OPTION_NAMES
     if not hazama_schema:expected-=HAZAMA_OPTION_NAMES
     if not tengoku_schema:expected-=TENGOKU_OPTION_NAMES
     if not mastery_schema:expected -= MASTERY_OPTION_NAMES
@@ -334,12 +340,13 @@ def restore_tracker_options(world):
     for name in names:
         option = getattr(world.options, name)
         setattr(world.options, name, type(option).from_any(options[name] if name in expected else (1 if name in ('mastery_xp_multiplier','mastery_checks','tengoku_hater_check_chance') else 0)))
-    if world.options.goal.value>=101 and not tengoku_schema:raise ValueError('Upper goals require Tengoku schema1')
-    if world.options.goal.value>=51 and not hazama_schema:raise ValueError('Goal51 requires Hazama schema1')
+    if world.options.goal.tower_floor>=101 and not tengoku_schema:raise ValueError('Upper goals require Tengoku schema1')
+    if world.options.goal.tower_floor>=51 and not hazama_schema:raise ValueError('Goal51 requires Hazama schema1')
 
 
 def tracker_slot_data(world):
-    return {**({'band_option_names_schema':1}if world.band_option_names_schema else {}),
+    return {**({'tdm_schema':1}if world.tdm_schema else {}),
+            **({'band_option_names_schema':1}if world.band_option_names_schema else {}),
             **({'tengoku_logic_schema':1}if world.tengoku_logic_schema else {}),
             **({'tengoku_visit_schema':1}if world.tengoku_visit_schema else {}),
             **({'tengoku_schema':1}if world.tengoku_schema else {}),'schema': world.generation_schema, 'catalogue_version': world.hater_catalogue_version,
@@ -347,7 +354,7 @@ def tracker_slot_data(world):
             'stat_gains_schema':2,
             **({'boss_logic_schema': world.boss_logic_schema} if world.boss_logic_schema else {}),
             **({'shopsanity_version':1} if world.shop_schema else {}),
-            **({'floor_progression_schema':1} if world.floor_schema else {}),
+            **({'floor_progression_schema':world.floor_schema} if world.floor_schema else {}),
             **({'mastery_schema':1} if world.mastery_schema else {}),
             **({} if getattr(world.options, '_legacy_equipment', False) else {'equipment_progression_schema':2}),
             'options': option_names_for_slot({name: getattr(world.options, name).value
@@ -360,4 +367,5 @@ def tracker_slot_data(world):
                                   and (world.hater_catalogue_version >= 5 or name not in MATERIAL_OPTION_NAMES)
                                   and (world.shop_schema or name!='shop_sanity')
                                   and (not getattr(world.options, '_legacy_equipment', False) or name!='equipment_upgrade_steps')
+                                  and (world.tdm_schema or name not in ('tdm_sanity','tdm_victory_checks_per_rank'))
                                   and (world.generation_schema >= 2 or name not in NEW_OPTION_NAMES)},world.band_option_names_schema)}
