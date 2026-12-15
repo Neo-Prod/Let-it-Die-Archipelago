@@ -28,16 +28,16 @@ static int lid_mi_read(const LidMomokaInstallGuard*g,uintptr_t p,size_t offset,v
    All reads only; no Engine/Stage IsReady/IsHub calls under the locks. */
 static int lid_mi_view(const LidMomokaInstallGuard*g,LidMomokaInstallView*out){
     uintptr_t engine,world,actors,first,game,manager,vt,method;uint32_t started;
-    if(!g||!g->initialized||!out||!lid_mi_read(g,g->base,0x29759f0,&engine,8)||
+    if(!g||!g->initialized||!out||!lid_mi_read(g,g->base,0x2943bf0,&engine,8)||
        !lid_mi_read(g,engine,0x80,&world,8)||!lid_mi_read(g,world,0x60,&actors,8)||
        !lid_mi_read(g,actors,0,&first,8)||!lid_mi_read(g,first,0x714,&game,8)||
-       !lid_mi_read(g,game,0,&vt,8)||!lid_mi_read(g,vt,0xa98,&method,8)||method!=g->base+0x10b5c50||
-       !lid_mi_read(g,vt,0x880,&method,8)||method!=g->base+0x10b35a0||
+       !lid_mi_read(g,game,0,&vt,8)||!lid_mi_read(g,vt,0xa98,&method,8)||method!=g->base+0x10b7960||
+       !lid_mi_read(g,vt,0x880,&method,8)||method!=g->base+0x10b5300||
        !lid_mi_read(g,game,0x844,&started,4)||!(started&0x08000000u)||
-       !lid_mi_read(g,game,0x7e8,&manager,8)||!lid_mi_read(g,manager,0,&vt,8)||vt!=g->base+0x210e040||
-       !lid_mi_read(g,g->base,0xf8a5390,&vt,8)||vt!=g->base+0x212e0e8||
-       !lid_mi_read(g,g->base,0xf8a5490,&vt,8)||vt!=g->base+0x212e0e8)return 0;
-    *out=(LidMomokaInstallView){game,manager,g->base+0xf8a5390,g->base+0xf8a5490};return 1;
+       !lid_mi_read(g,game,0x7e8,&manager,8)||!lid_mi_read(g,manager,0,&vt,8)||vt!=g->base+0x20d9f30||
+       !lid_mi_read(g,g->base,0xf8735a0,&vt,8)||vt!=g->base+0x20f8c88||
+       !lid_mi_read(g,g->base,0xf8736a0,&vt,8)||vt!=g->base+0x20f8c88)return 0;
+    *out=(LidMomokaInstallView){game,manager,g->base+0xf8735a0,g->base+0xf8736a0};return 1;
 }
 static int lid_mi_same(const LidMomokaInstallView*a,const LidMomokaInstallView*b){
     return a->game==b->game&&a->manager==b->manager&&a->request_runner==b->request_runner&&a->save_runner==b->save_runner;
@@ -57,7 +57,7 @@ static int lid_mi_idle(const LidMomokaInstallGuard*g,const LidMomokaInstallView*
    private storage, stable module/run binding and native OS ops are required. */
 static int lid_momoka_install_prepare(LidMomokaInstallGuard*g,uintptr_t base,int exact_sha,
                                   uint32_t verified_writer,const LidMomokaInstallOps*o){
-    if(!g||g->initialized||!base||base>UINTPTR_MAX-0xf8a5508||exact_sha!=1||!verified_writer||
+    if(!g||g->initialized||!base||base>UINTPTR_MAX-0xf873718||exact_sha!=1||!verified_writer||
        !o||!o->copy||!o->try_enter||!o->leave||!o->thread)return 0;
     g->base=base;g->writer=verified_writer;g->ops=*o;g->initialized=1;return 1;
 }

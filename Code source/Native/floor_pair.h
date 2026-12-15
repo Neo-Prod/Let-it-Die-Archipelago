@@ -10,6 +10,7 @@ typedef struct LidFloorPair {
     LidFloorTarget pending,current;
     unsigned initialized,have_pending,have_current;
     BYTE scratch[321];
+    int(*prepare_entry_limit)(void*);
 } LidFloorPair;
 static int lid_floor_pair_read(void*context,int id,BYTE*out,size_t capacity,size_t*size){
     LidFloorPair*p=context;size_t got=0;int result;LidFloorTarget packet;
@@ -21,6 +22,7 @@ static int lid_floor_pair_read(void*context,int id,BYTE*out,size_t capacity,size
     if(result==0){p->have_pending=0;return 1;}
     if(result!=1||!lid_floor_decode(&packet,p->scratch,got,out)){*size=0;return result<0?-1:0;}
     if(packet.enabled&&p->prepare_gate(p->context)!=1){*size=0;return 0;}
+    if(packet.entry_limits&&(!p->prepare_entry_limit||p->prepare_entry_limit(p->context)!=1)){*size=0;return 0;}
     p->pending=packet;p->have_pending=1;return 1;
 }
 static int lid_floor_pair_publish(void*context,int id,const BYTE*raw,size_t size){
@@ -41,6 +43,11 @@ static int lid_floor_pair_commit(LidFloorPair*p,const LidWireMessage*target,unsi
     if(!p||!p->initialized||!p->have_pending||!target||target->kind!=LID_WIRE_TARGET||!acknowledged||
        acknowledged!=target->sequence||!lid_wire_encode(raw,256,target)||!lid_wire_equal(raw,p->pending.target,256))return 0;
     if(p->have_current&&lid_wire_equal(p->current.target+40,p->pending.target+40,32)&&p->pending.applied<p->current.applied)return 0;
+    if(p->have_current&&lid_wire_equal(p->current.target+40,p->pending.target+40,32)&&
+       (p->current.schema==2||p->pending.schema==2)&&
+       (p->current.schema!=p->pending.schema||p->current.entry_limits!=p->pending.entry_limits||
+        p->current.enabled!=p->pending.enabled||p->current.goal!=p->pending.goal||
+        p->current.quantity!=p->pending.quantity||p->pending.received<p->current.received))return 0;
     p->current=p->pending;p->have_current=1;return 1;
 }
 #endif

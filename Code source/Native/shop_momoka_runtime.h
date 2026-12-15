@@ -51,7 +51,7 @@ static int r254_session(void*c){
        !g_ap_mode_active||!g_savedata_route_active||!g_v074_cfg.valid||
        !g_get_tid||g_get_tid()!=__atomic_load_n(&g_hub_events.owner,__ATOMIC_ACQUIRE))return 0;
     for(unsigned i=0;i<21;i++)if(r->slot[i]!=g_release_slot_key[i])return 0;
-    return m213_copy(&r->driver.adapter,(uintptr_t)r->image+0xf8b5090,&uid,4)&&uid==r->uid;
+    return m213_copy(&r->driver.adapter,(uintptr_t)r->image+0xf875b90,&uid,4)&&uid==r->uid;
 }
 static int r254_copy(void*c,uintptr_t p,void*out,size_t n){R254Momoka*r=c;return m213_copy(&r->driver.adapter,p,out,n);}
 static int r254_json_copy(void*c,const void*p,void*out,size_t n){return r254_pinned(c)&&r254_copy(c,(uintptr_t)p,out,n);}
@@ -222,9 +222,9 @@ static void r257_labels_tick(R254Momoka*r){
     g_lid_mle_prepare_status=(LidMomokaPrepareStatus){100,0,0};
     if(!m195_read(&r->root.memory,database,0x50,&dbcls,8)||
        !m195_read(&r->root.memory,menu,0x50,&menucls,8)||
-       !r254_verified(r)||!r254_executable(r,(uintptr_t)r->image+0x10483c0)||
-       !r254_executable(r,(uintptr_t)r->image+0x19c40)||
-       !r254_executable(r,(uintptr_t)r->image+0x140260)||
+       !r254_verified(r)||!r254_executable(r,(uintptr_t)r->image+0x1045780)||
+       !r254_executable(r,(uintptr_t)r->image+0x19c20)||
+       !r254_executable(r,(uintptr_t)r->image+0x1410a0)||
        !lid_mle_prepare(h,(uintptr_t)r->image,&r->root,d,menucls,dbcls)){
         const LidMomokaPrepareStatus*s=&g_lid_mle_prepare_status;
         if(s->stage!=g_r286_label_stage||s->member!=g_r286_label_member||s->waiting!=g_r286_label_wait){
@@ -277,7 +277,7 @@ static void r258_stock_tick(R254Momoka*r){
     if(r->stock_state||r->labels_state!=1)return;
     LidMomokaStockEvent*h=&r->stock;uint32_t error=r254_error(r);
     r->stock_state=-1; /* a single cold attempt; no repeated menu scans */
-    if(!r257_labels_live(r)||!r254_executable(r,(uintptr_t)r->image+0xfeb430)||
+    if(!r257_labels_live(r)||!r254_executable(r,(uintptr_t)r->image+0x108abc0)||
        !lid_mse_prepare(h,&r->labels,&g_checks_delivery.shop_bridge,(uintptr_t)r->image)){
         log_ascii("AP SHOPSANITY R258: stock view admission refused; purchase gate retained.");
         r254_error_set(r,error);return;
@@ -392,7 +392,7 @@ static void shop_momoka_runtime_tick(BYTE*image){
             char ch=g_release_slot_key[i];if(!((ch>='0'&&ch<='9')||(ch>='a'&&ch<='f')))return;r->slot[i]=ch;
         }
         if(g_release_slot_key[20])return;r->slot[20]=0;
-        if(!m213_copy(&r->driver.adapter,(uintptr_t)image+0xf8b5090,&r->uid,4)||
+        if(!m213_copy(&r->driver.adapter,(uintptr_t)image+0xf875b90,&r->uid,4)||
            !m214_prepare(&r->driver,(uintptr_t)image,(uintptr_t)game,r->owner,r,r254_session)||
            !lid_sg_prepare(&r->gate,&r->driver.adapter,&r->driver.cell.ownership,&t->shop_policy,r->owner,(uintptr_t)r254_getter)||
            !lid_sg_root_prepare(&r->game,&r->root,&r->driver,(uintptr_t)image)){

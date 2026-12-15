@@ -1,6 +1,12 @@
 #ifndef LID_CHECKS_R26_WORKER_H
 #define LID_CHECKS_R26_WORKER_H
 #include "checks_disk_io.h"
+#ifndef LID_TENGOKU_TRAVEL_ENABLED
+#define LID_TENGOKU_TRAVEL_ENABLED 0
+#endif
+#if LID_TENGOKU_TRAVEL_ENABLED
+#include "tengoku_travel_disk.h"
+#endif
 #ifndef LID_MASTERY_ENABLED
 #define LID_MASTERY_ENABLED 0
 #endif
@@ -73,6 +79,9 @@ typedef struct R26Transport {
 #if LID_MASTERY_ENABLED
     LidMasteryWorker mastery; /* Append only: existing transport offsets preserved. */
 #endif
+#if LID_TENGOKU_TRAVEL_ENABLED
+    LidTravelWorker travel; /* Optional companion; never poisons check delivery. */
+#endif
 } R26Transport;
 #if LID_SHOP_PURCHASE_ENABLED
 #include "shop_purchase_transport.h"
@@ -103,6 +112,10 @@ static DWORD WINAPI r26_worker(LPVOID opaque){
     uint64_t started=0;int draining=0;
     for(;;){
         uint64_t now=ops->clock();
+#if LID_TENGOKU_TRAVEL_ENABLED
+        if(__atomic_load_n(&t->stop,__ATOMIC_ACQUIRE))t->travel.next=0;
+        lid_travel_worker_poll(&t->travel,ops,&t->queue.context,now);
+#endif
 #if LID_MASTERY_ENABLED
         if(!__atomic_load_n(&t->stop,__ATOMIC_ACQUIRE))lid_mastery_worker_poll(&t->mastery,ops,&t->queue.context,now);
 #endif
@@ -210,6 +223,9 @@ static DWORD WINAPI r26_worker(LPVOID opaque){
 static int r26_start(R26Transport*t,const R26Ops*ops,const wchar_t*directory,const R15Context*c,uint32_t owner,uint32_t drain_timeout){
     if(!t||t->state!=R26_NEW||t->queue.initialized||!owner||!r26_ops_valid(ops)||ops->thread_id()!=owner||drain_timeout<10||drain_timeout>30000)return 0;
     t->owner=owner;t->drain_timeout=drain_timeout;
+#if LID_TENGOKU_TRAVEL_ENABLED
+    if(!lid_travel_worker_init(&t->travel,directory))t->travel.state=3;
+#endif
 #if LID_MASTERY_ENABLED
     if(!lid_mastery_worker_init(&t->mastery,directory))return 0;
 #endif

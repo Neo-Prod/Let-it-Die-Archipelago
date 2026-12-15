@@ -2,10 +2,10 @@
 #define LID_MASTERY_RETAINED_PATCH_H
 #include "checks_rotation_call_patch.h"
 /* Six known award CALLs only. No shared helper/prologue or save hook rewrite. */
-static const uintptr_t lid_mastery_retained_calls[6]={0x1291c69,0x129215b,0x12925ec,0x1292b05,0x1293037,0x12936d5};
+static const uintptr_t lid_mastery_retained_calls[6]={0x1276089,0x127657b,0x1276a0c,0x1276f25,0x1277457,0x1277af5};
 static const unsigned char lid_mastery_retained_bytes[6][5]={
-    {0xe8,0x42,0x9c,0x0d,0},{0xe8,0x50,0x97,0x0d,0},{0xe8,0xbf,0x92,0x0d,0},
-    {0xe8,0xa6,0x8d,0x0d,0},{0xe8,0x74,0x88,0x0d,0},{0xe8,0xd6,0x81,0x0d,0}};
+    {0xe8,0x72,0x49,0x0c,0x00},{0xe8,0x80,0x44,0x0c,0x00},{0xe8,0xef,0x3f,0x0c,0x00},
+    {0xe8,0xd6,0x3a,0x0c,0x00},{0xe8,0xa4,0x35,0x0c,0x00},{0xe8,0x06,0x2f,0x0c,0x00}};
 typedef struct LidMasteryRetainedPatch {
     unsigned state,touched[6],protection[6];uintptr_t base;
     unsigned char*relay;unsigned char patched[6][5];
@@ -30,7 +30,7 @@ static int lid_mastery_retained_rollback(LidMasteryRetainedPatch*s,const R32Call
     s->state=R31_PATCH_FAILED;return 1;
 }
 static int lid_mastery_retained_install(LidMasteryRetainedPatch*s,uintptr_t base,int sha,void*detour,const R32CallPatchOps*ops){
-    if(!s||s->state!=R31_PATCH_EMPTY||!ops||!base||base>UINTPTR_MAX-0x136c000||sha!=1||!detour)return 0;
+    if(!s||s->state!=R31_PATCH_EMPTY||!ops||!base||base>UINTPTR_MAX-0x133aa00||sha!=1||!detour)return 0;
     const R31PatchOps*o=&ops->memory;
     if(!o->quiet||!o->readable||!o->release||!o->writable||!o->flush||!o->protect||o->quiet(o->context)!=1)return 0;
     for(unsigned i=0;i<6;i++){

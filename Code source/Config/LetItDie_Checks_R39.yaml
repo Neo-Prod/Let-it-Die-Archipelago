@@ -1,0 +1,21 @@
+# R39: new generation required for discovery checks and Screamer pity.
+name: ChecksR39
+game: LET IT DIE
+LET IT DIE:
+  goal: taro_gunkanyama
+  screamer_check_chance: 25
+  # Optional. Default is false. With true: guaranteed by kill ceil(100/chance).
+  # 25% -> at most 4 eligible kills; 30% -> also 4. Any check resets pity.
+  screamer_pity: true
+  scratch_checks: 20
+  hovering_checks: 5
+  bullet_checks: 10
+  bone_checks: 3
+  reversal_checks: 1
+  treasure_checks: 1
+
+  # Chest opening checks per ten-floor band up to the selected goal.
+  # Tracker logic uses placed chests only; enemy drops still count when opened.
+  red_chest_checks: 30
+  silver_chest_checks: 15
+  gold_chest_checks: 3

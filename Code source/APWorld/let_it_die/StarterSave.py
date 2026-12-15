@@ -1,8 +1,8 @@
-"""Build the LET IT DIE Archipelago starter save from the user's post-tutorial save.
+"""Build the LET IT DIE Archipelago starter save from a tutorial-complete save.
 
-The reference save already represents the exact desired Waiting Room state.
-For that reason this module deliberately does not synthesize tutorial flags or
-replace the freezer. It preserves the shell, converts the selected fighter
+The source save must have completed the tutorial. This module does not
+synthesize progression flags or replace the freezer. It preserves the
+existing progression shell, converts the selected fighter
 (state == "USE"), and removes inherited research only for a new AP slot.
 """
 
@@ -44,15 +44,24 @@ class StarterSaveSettings:
 
 # Returns the fighter selected by LET IT DIE in the template save.
 def _get_selected_fighter(root: dict[str, Any]) -> dict[str, Any]:
-    selected = [fighter for fighter in get_fighters(root) if fighter.get("state") == "USE"]
+    fighters = get_fighters(root)
+    if any(not isinstance(fighter, dict) for fighter in fighters):
+        raise LetItDieSaveError("Fighter table contains a malformed record.")
+    selected = [fighter for fighter in fighters if fighter.get("state") == "USE"]
 
     if len(selected) != 1:
         raise LetItDieSaveError(
-            "Expected exactly one selected fighter (state='USE') in the post-tutorial template; "
+            "Expected exactly one selected fighter (state='USE') in the template; "
             f"found {len(selected)}."
         )
 
-    return selected[0]
+    fighter = selected[0]
+    cid = str(fighter.get("cid") or "")
+    if not cid:
+        raise LetItDieSaveError("Selected fighter has no cid.")
+    if sum(str(row.get("cid") or "") == cid for row in fighters) != 1:
+        raise LetItDieSaveError("Selected fighter cid is shared by multiple records.")
+    return fighter
 
 
 # Returns the bodyuser record belonging to the selected fighter.
@@ -177,16 +186,15 @@ def _clear_selected_fighter_loadout(
             eqskl[uid] = {} if isinstance(eqskl[uid], dict) else []
 
 
-# Builds the AP starter state while preserving the exact post-tutorial shell.
+# Builds a new AP starter state while preserving the source progression shell.
 def build_archipelago_start(
     template_root: dict[str, Any],
     settings: StarterSaveSettings = StarterSaveSettings(),
 ) -> dict[str, Any]:
     root = deepcopy(template_root)
 
-    # The supplied reference is expected to be a genuine post-tutorial save.
-    # Fail closed instead of inventing progression flags when that invariant is
-    # not true.
+    # Tutorial completion is still required. Existing progression flags are
+    # retained, including those of an advanced template.
     gameflg = root.get("gameflg") or {}
     clear_flags = gameflg.get("cl") or []
     clear_map = {
@@ -201,14 +209,9 @@ def build_archipelago_start(
         )
 
     fighters_before = get_fighters(root)
-    if len(fighters_before) != 2:
-        raise LetItDieSaveError(
-            "Validated post-tutorial template must contain exactly two fighters; "
-            f"found {len(fighters_before)}."
-        )
-
-    first_cid = str(fighters_before[0].get("cid") or "")
-    first_snapshot = deepcopy(fighters_before[0])
+    selected = _get_selected_fighter(root)
+    selected_index = next(i for i, fighter in enumerate(fighters_before) if fighter is selected)
+    fighter_snapshots = deepcopy(fighters_before)
 
     selected_cid = _configure_selected_fighter(root, settings)
     _clear_selected_fighter_loadout(root, selected_cid, settings)
@@ -226,11 +229,17 @@ def build_archipelago_start(
     else:
         research["user"] = []
 
-    # Enforce the user's requirement: fighter #1 remains byte-for-byte equal at
-    # the JSON-object level; fighter #2/current USE is the one converted.
+    # Selection follows USE, including at index zero. Every other record and
+    # its position must remain exact; DUMMY records are retained as well.
     fighters_after = get_fighters(root)
-    if str(fighters_after[0].get("cid") or "") != first_cid or fighters_after[0] != first_snapshot:
-        raise LetItDieSaveError("Safety check failed: the first fighter was modified.")
+    if len(fighters_after) != len(fighter_snapshots):
+        raise LetItDieSaveError("Safety check failed: the fighter roster changed.")
+    for index, fighter in enumerate(fighters_after):
+        if index != selected_index and fighter != fighter_snapshots[index]:
+            raise LetItDieSaveError("Safety check failed: a non-selected fighter was modified.")
+    if (str(fighters_after[selected_index].get("cid") or "") != selected_cid
+            or fighters_after[selected_index].get("state") != "USE"):
+        raise LetItDieSaveError("Safety check failed: selected fighter identity changed.")
 
     return root
 

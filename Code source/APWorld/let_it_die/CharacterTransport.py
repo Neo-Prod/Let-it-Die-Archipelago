@@ -18,7 +18,7 @@ from typing import Callable
 from .CharacterProgression import MAX_HISTORY, PROGRESSIVES, ReceiptJournal, ReceiptSnapshot
 from .RuntimeControl import RebuildControl
 
-GAME_SHA = "6cfadbba9da3e2f3b3a4463194d247a50d2537a3ad704174730a0bbf899e42ca"
+GAME_SHA = "81221dd8d356cd9e7de4b902b2b8b13398669b45998599a5243d12c966384648"
 GAME_DIGEST = bytes.fromhex(GAME_SHA)
 MAGIC = b"LIDAPC01"
 OFFER, QUIESCED, TARGET, SAVED, GRANT = 1, 2, 3, 4, 5

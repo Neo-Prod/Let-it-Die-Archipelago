@@ -131,5 +131,29 @@ WITNESSES={
     (40, 'ITMT_WOOD_4'): (('31F OBARA', False), ('33F AKABADAI', False), ('33F TOGOSE', False), ('36F ITANODAI', False), ('36F YATSUO', False), ('37F HIROMATSU', False)),
     (40, 'ITMT_WOOD_5'): (('33F AKABADAI', False), ('36F ITANODAI', False)),
 }
-def witness_rooms(item_id,goal):
+def witness_rooms(item_id,goal,tengoku_gated=False):
+    if goal>=101:
+        from .MaterialIdentity import MATERIALS,BY_ID
+        ordinal=BY_ID.get(item_id)
+        if ordinal and MATERIALS[ordinal-1][2]>=6:
+            rank=MATERIALS[ordinal-1][2]
+            # At goal101 rank7 is rare in the first band. At151+ it is ordinary
+            # in the101+ band, so it requires that band's accessible entry.
+            region='Tengoku 100+'if tengoku_gated and rank==7 and goal>=151 else 'Tengoku 51+'
+            return ((region,False),)
+        return witness_rooms(item_id,51)
+    if goal==51:
+        from .MaterialIdentity import MATERIALS,BY_ID
+        from .Hazama import data
+        ordinal=BY_ID.get(item_id)
+        if not ordinal:return ()
+        _,family,rank,_=MATERIALS[ordinal-1]
+        if family==7 and rank==5:
+            from .UpperResources import data as upper_data
+            return tuple((room,False)for row in upper_data()['metals']if row['item']==item_id for room in row['witnesses'])
+        if rank==6:
+            return tuple((room,False)for row in data()['materials']if row['item']==item_id for room in row['witnesses'])
+        if family<=5 and rank==5:
+            return tuple((room,False)for room in data()['normal5_witnesses'].get(item_id,()))
+        return WITNESSES.get((40,item_id),())
     return WITNESSES.get((goal,item_id),())

@@ -20,7 +20,7 @@ def ensure_check_task(ctx,slot_data,log):
 async def watch_checks(ctx,log):
     from .CharacterTransport import read_message,OFFER_FILE,GRANT
     from NetUtils import ClientStatus
-    service=None;shops=None;tower_shops=None;display=None;hints=None;hint_count=0;config=None;loaded=None;state=None;recovered=False;catalogue_published=False;policy_published=False
+    tdm=None;tdm_retry=0;tdm_report=None;service=None;shops=None;tower_shops=None;display=None;hints=None;hint_count=0;config=None;loaded=None;state=None;recovered=False;catalogue_published=False;policy_published=False
     try:
         while not ctx.exit_event.is_set():
             try:
@@ -54,6 +54,26 @@ async def watch_checks(ctx,log):
                                 current='active' if capability is None or capability.status=='ready' else 'active_materials_'+capability.status
                             except asyncio.CancelledError:raise
                             except Exception as exc:current='paused_'+type(exc).__name__
+                            # TDM owns its own journal and native-save reader. A
+                            # TDM failure never pauses existing checks or shops.
+                            if config.tdm_policy and config.tdm_policy['enabled']:
+                                try:
+                                    now=time.monotonic()
+                                    if tdm is None and now>=tdm_retry:
+                                        tdm_retry=now+5
+                                        from .TDMClient import TDMService
+                                        tdm=TDMService(native.directory,ctx.request.bridge_dir/'slots'/ctx.prepared_slot_key/'brggame.sav',context,config.tdm_policy)
+                                    if tdm is not None:
+                                        await tdm.step(checked&config.tdm_ids,now,ctx.send_msgs,int(ClientStatus.CLIENT_GOAL))
+                                        progress=tdm.journal.state
+                                        report=(progress['peak'],tuple(progress['wins']),len(progress['pending'])+len(progress['confirmed']))
+                                        if report!=tdm_report:
+                                            log(ctx.request.bridge_dir,'AP TDM: peak_score='+str(report[0])+'; wins_per_rank='+str(list(report[1]))+'; checks='+str(report[2]));tdm_report=report
+                                except asyncio.CancelledError:raise
+                                except Exception as exc:
+                                    current+=';tdm_paused_'+type(exc).__name__
+                                    report=('paused',type(exc).__name__,str(exc)[:200])
+                                    if report!=tdm_report:log(ctx.request.bridge_dir,'AP TDM: '+str(report));tdm_report=report
                             # Shop errors do not stop death/material delivery or
                             # alter character receipt history / entry dispatch.
                             if not policy_published:

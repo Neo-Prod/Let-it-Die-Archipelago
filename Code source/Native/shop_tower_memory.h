@@ -10,14 +10,14 @@ static int lid_tm_copy(void*context,uint64_t at,void*out,size_t size){
 }
 static int lid_tm_name(void*context,uint64_t object,const char*wanted){
     LidTowerMemory*m=context;uint64_t first[2],last[2];
-    if(!m||!m->adapter||!m->image||m->image>UINT64_MAX-0x295fd28||
-       !m213_copy(m->adapter,m->image+0x295fd18,first,16))return 0;
+    if(!m||!m->adapter||!m->image||m->image>UINT64_MAX-0x292df28||
+       !m213_copy(m->adapter,m->image+0x292df18,first,16))return 0;
     uint32_t count=(uint32_t)first[1],capacity=(uint32_t)(first[1]>>32);
     if(!first[0]||!count||count>2000000||capacity<count||capacity>2000000)return 0;
     /* m213_name only accesses these initialized members; prepared is unused. */
     M213Adapter local;local.api=m->adapter->api;local.names=first[0];local.count=count;
     int result=m213_name(&local,object,wanted);
-    return m213_copy(m->adapter,m->image+0x295fd18,last,16)&&
+    return m213_copy(m->adapter,m->image+0x292df18,last,16)&&
         first[0]==last[0]&&first[1]==last[1]&&result;
 }
 #endif

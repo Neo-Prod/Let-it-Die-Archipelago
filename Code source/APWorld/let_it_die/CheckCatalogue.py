@@ -5,7 +5,8 @@ from pathlib import Path
 from .TuberRooms import witness_rooms
 from .ScreamerIds import SCREAMER_BASE, SCREAMER_CAP, screamer_code
 
-GOALS={10:'Max Sharp',20:'Jackson',30:'Crowley',40:'Taro Gunkanyama'}
+from . import Tengoku
+GOALS={10:'Max Sharp',20:'Jackson',30:'Crowley',40:'Taro Gunkanyama',51:'Floor 51',**{g:f'Floor {g}'for g in Tengoku.GOALS}}
 FAMILIES=('Scratch','Hovering','Bullet','Bone','Reversal','Treasure')
 DEFAULTS=dict(zip(FAMILIES,(20,5,10,3,1,1)))
 VERSION_GOALS=(10,20,30,30,40)
@@ -14,6 +15,10 @@ TUBER_BASE=7300000;TUBER_CAP=1000
 CHEST_COLORS=('Red','Silver','Gold')
 CHEST_DEFAULTS=dict(zip(CHEST_COLORS,(30,15,3)))
 CHEST_BASE=7340000;CHEST_CAP=1000
+UPPER_CHEST_BASE=7970000
+def chest_code(color_index,zone,ordinal):
+    return (UPPER_CHEST_BASE+color_index*1000+ordinal if zone==4 else
+            CHEST_BASE+color_index*4000+zone*1000+ordinal)
 MINIBOSS={'COEN':'COEN','GOTO-9':'GOTO9','JIN-DIE':'JIN_DIE','U-10':'U10'}
 # Exact SMALLBOSS rooms from master_area_setting_unit + stage_fourforcemen.
 # Keep legacy location IDs reserved; only new catalogues omit these Haters.
@@ -25,6 +30,9 @@ def integer(value,low,high):
     if type(value) is not int or not low<=value<=high:raise ValueError('integer range/type')
     return value
 def map_floor(floor_id,area_id):
+    if floor_id.startswith(('HZM_','HVN_')):
+        from .CheckMapIds import physical_floor
+        return physical_floor(floor_id,area_id)
     match=re.fullmatch(r'(MET|ARC|AMS|RFT)_FLR_(0[1-9]|10)',floor_id)
     if not match or not re.fullmatch(match[1]+r'_AREA_(?:V)?[0-9]{1,12}',area_id):raise ValueError('invalid tower map')
     return PREFIX_BASE[match[1]]+int(match[2])
@@ -42,7 +50,7 @@ def extract(path):
 @dataclass(frozen=True)
 class Check:
     code:int;name:str;kind:str;floor:int=0;area:str='';tag:str='';version:int=0;ordinal:int=0;zone:int=0
-def build(rows,goal,item_count,quotas=None,include_visits=False,exclude_forcemen=True,room_tubers=False,chest_quotas=None,material_quotas=None,minimum_screamer_checks_per_band=0,mastery_checks=()):
+def build(rows,goal,item_count,quotas=None,include_visits=False,exclude_forcemen=True,room_tubers=False,chest_quotas=None,material_quotas=None,minimum_screamer_checks_per_band=0,mastery_checks=(),hazama_quota=0,upper_resources=False,tengoku_policy=None,upper_visits=False):
     if type(goal) is not int or goal not in GOALS:raise ValueError('goal')
     integer(item_count,0,1000000)
     quotas=DEFAULTS if quotas is None else quotas
@@ -79,20 +87,30 @@ def build(rows,goal,item_count,quotas=None,include_visits=False,exclude_forcemen
                 checks.append(Check(code,f'{family} V-{version} #{ordinal:04d}','tuber',tag=family,version=version,ordinal=ordinal,zone=(zone_floor-1)//10))
     if chest_quotas is not None:
         for color_index,color in enumerate(CHEST_COLORS):
-            for zone in range(goal//10):
+            for zone in range(5 if goal>=51 and upper_resources else min(goal,40)//10):
                 for ordinal in range(1,chest_quotas[color]+1):
-                    code=CHEST_BASE+color_index*4000+zone*1000+ordinal
+                    code=chest_code(color_index,zone,ordinal)
                     checks.append(Check(code,f'{color} Chest {zone*10+1:02d}-{zone*10+10:02d} #{ordinal:04d}','chest',tag=color,ordinal=ordinal,zone=zone))
     if material_quotas is not None:
         from .MaterialCatalogue import build as build_materials
         if type(material_quotas) is not dict or set(material_quotas)!={'normal','rare','metal'}:raise ValueError('three material quotas required')
-        checks.extend(Check(**asdict(check)) for check in build_materials(goal,**material_quotas))
+        checks.extend(Check(**asdict(check)) for check in build_materials(goal,**material_quotas,upper_resources=upper_resources))
     if any(type(c)is not Check or c.kind!='mastery' for c in mastery_checks):raise ValueError('Mastery checks required')
     checks.extend(mastery_checks)
+    if goal>=51:
+        from .Hazama import hater_code,HATER_CAP
+        for ordinal in range(1,integer(hazama_quota,0,HATER_CAP)+1):
+            checks.append(Check(hater_code(ordinal),f'Hater 41-50 #{ordinal:04d}','hazama_hater',ordinal=ordinal,zone=4))
+    if goal in Tengoku.GOALS:
+        checks.extend(Check(**row)for row in Tengoku.checks(goal,tengoku_policy))
+    elif tengoku_policy is not None:raise ValueError('Unexpected Tengoku policy')
+    if goal>=51 and upper_visits and include_visits:
+        checks.extend(Check(**row)for row in Tengoku.visits(goal))
     minimum=integer(minimum_screamer_checks_per_band,0,SCREAMER_CAP)
-    fixed=len(checks);remaining=max(0,item_count-fixed,minimum*(goal//10));base,extra=divmod(remaining,goal//10)
+    bands=min(goal,40)//10
+    fixed=len(checks);remaining=max(0,item_count-fixed,minimum*bands);base,extra=divmod(remaining,bands)
     counts=[]
-    for zone in range(goal//10):
+    for zone in range(bands):
         count=base+(zone<extra)
         if count>SCREAMER_CAP:raise ValueError('Screamer capacity')
         counts.append(count)

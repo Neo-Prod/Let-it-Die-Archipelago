@@ -72,7 +72,9 @@ static int lid_enhance_prepare(LidEnhancementPlan*p,const unsigned*counts,unsign
                 continue;
             }
             if(r&&(r->state.research!=LID_BP_EMPTY&&r->state.research!=LID_BP_LEVELUP&&r->state.research!=LID_BP_REMODEL))return 0;
-            if(r&&(r->state.receive!=LID_BP_UNKNOWN||r->state.checked))return 0;
+            /* checked is the shop UI's NEW acknowledgement mask, not a paid
+               operation. waiting[] and research/receive states guard those. */
+            if(r&&r->state.receive!=LID_BP_UNKNOWN)return 0;
             if(!lid_enhance_add(p,s,part,level,LID_BP_FINISHED))return 0;
         }
         if(goal<cap){

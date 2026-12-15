@@ -40,6 +40,9 @@ static void progress_native_entry_tick(void){
 #if LID_NATIVE_RELOAD_ENABLED
     if(!progress_reload_delivery_ready())return;
 #endif
+#if LID_CHECKS_DELIVERY_ENABLED && LID_CHECKS_ROTATION_ENABLED
+    checks_rotation_refresh_tick();
+#endif
 #if LID_CHARACTER_DELIVERY_ENABLED && LID_CHARACTER_ENTRY_DELIVERY_READY && !LID_CHARACTER_DIAGNOSTIC_ONLY
     unsigned serial;DWORD tid;unsigned long long now;int status;
     serial=__atomic_load_n(&g_hub_entry_signal.serial,__ATOMIC_ACQUIRE);

@@ -23,5 +23,8 @@ WITNESSES = {
 
 
 def witness_rooms(color, zone, goal):
+    if zone==4 and goal>=51:
+        from .UpperResources import data
+        return tuple((room,False)for room in data()['chests'].get(color,()))
     return tuple((room, boss) for room, boss in WITNESSES.get((color, zone), ())
                  if int(room.split('F', 1)[0]) <= goal)

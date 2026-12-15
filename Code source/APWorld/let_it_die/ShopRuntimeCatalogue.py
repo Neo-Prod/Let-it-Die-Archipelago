@@ -1,6 +1,7 @@
 """Bounded session-bound native catalogue; no purchase/reward/native calls."""
 import hashlib,struct
 from . import ShopMomokaCatalogue as Momoka,ShopTowerCatalogue as Tower
+from .Hazama import core_goal
 from .CheckWire import Context,integer
 from .CheckInbox import atomic
 
@@ -35,7 +36,7 @@ def checksum(raw):
 
 def encode(context,config):
     if type(context) is not Context:raise ValueError('native catalogue context type')
-    context.validate();goal=integer(config.goal,10,40)
+    context.validate();goal=core_goal(config.goal)
     if config.shop_offers!=Momoka.offers(goal) or config.tower_offers!=Tower.offers(goal):
         raise ValueError('native catalogue requires complete verified ShopSanity config')
     fingerprint=bytes.fromhex(config.fingerprint)

@@ -32,7 +32,7 @@ class MaterialFrame:
         if type(self.context) is not Context:raise ValueError('context type')
         self.context.validate();integer(self.sequence,1,2**64-1);integer(self.epoch,1,2**64-1)
         integer(self.slot,0,495);integer(self.unique,0,2**31-1);integer(self.actor_name,0,2**32-1);integer(self.actor_number,0,2**32-1)
-        integer(self.ordinal,1,46);integer(self.gettime,-2**31,2**31-1);integer(self.source_kind,0,4)
+        integer(self.ordinal,1,len(MATERIALS));integer(self.gettime,-2**31,2**31-1);integer(self.source_kind,0,4)
         for key,n in (('floor',16),('area',32),('rotation',16),('entity_id',96),('item_id',96)):ascii_bytes(getattr(self,key),n)
         physical_floor(self.floor,self.area)
         if self.rotation!='4HMA' or BY_ID.get(self.item_id)!=self.ordinal:raise ValueError('material identity/rotation')

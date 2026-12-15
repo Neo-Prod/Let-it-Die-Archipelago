@@ -38,7 +38,7 @@ static int lid_tsa_prepare(LidTowerSale*s,const LidTowerFloor*f,const M195Ops*m,
 static int lid_tsa_key(LidTowerSale*s,LidTowerSaleKey*out){
     LidTowerSaleKey key={0};char floor[32],area[32],room[64],model_floor[32],model_area[32];unsigned i=0,j=0;
     if(!out||!s||!s->prepared||s->stopped||s->lease(s->context)!=1){r299_note(15,20,0);return 0;}
-    if(!lid_tuc_literal(&s->memory,s->floor->image+0xf8b5194,L"4HMA")){r299_note(15,21,0);return 0;}
+    if(!lid_tuc_literal(&s->memory,s->floor->image+0xf875c94,L"4HMA")){r299_note(15,21,0);return 0;}
     uint8_t valid;int32_t master;uintptr_t model=s->current(0,0,1);
     if(!lid_tf_read(s->floor,model,0x518,&valid,1)||!valid||
        !lid_tf_read(s->floor,model,0x460,&master,4)||master<1||master>1000||
@@ -48,8 +48,8 @@ static int lid_tsa_key(LidTowerSale*s,LidTowerSaleKey*out){
     while(model_floor[i]){key.room[i]=model_floor[i];i++;}key.room[i++]='|';
     while(model_area[j])key.room[i++]=model_area[j++];key.room[i]=0;
     key.shop=(unsigned)master;key.model=model;i=0;j=0;
-    if(!lid_tuc_identifier(&s->memory,s->floor->image+0xf8b5164,floor)||
-       !lid_tuc_identifier(&s->memory,s->floor->image+0xf8b5174,area)){r299_note(15,23,0);return 0;}
+    if(!lid_tuc_identifier(&s->memory,s->floor->image+0xf875c64,floor)||
+       !lid_tuc_identifier(&s->memory,s->floor->image+0xf875c74,area)){r299_note(15,23,0);return 0;}
     while(floor[i]){room[i]=floor[i];i++;}room[i++]='|';while(area[j])room[i++]=area[j++];room[i]=0;
     if(!lid_ts_room(room,key.room)){r299_note(15,24,0);return 0;}*out=key;r299_note(15,25,key.shop);return 1;
 }
@@ -89,7 +89,7 @@ static int lid_tsa_validate(LidTowerSale*s,unsigned offer){
         wchar_t query[24]=L"shopid=";unsigned n=7,value=d->shopid;wchar_t reverse[12];unsigned digits=0;
         do{reverse[digits++]=(wchar_t)('0'+value%10);value/=10;}while(value&&digits<12);
         while(digits)query[n++]=reverse[--digits];query[n]=0;
-        if(s->display_get(s->floor->image+0xf8ac9f0,&s->display,query,0,0)!=&s->display||!lid_tsa_array(&s->display)){r299_note(15,32,offer);goto clean;}
+        if(s->display_get(s->floor->image+0x27a4f84,&s->display,query,0,0)!=&s->display||!lid_tsa_array(&s->display)){r299_note(15,32,offer);goto clean;}
         unsigned matches=0;
         for(int i=0;i<s->display.count;i++){
             uintptr_t row=(uintptr_t)s->display.data+(unsigned)i*44;
@@ -97,8 +97,8 @@ static int lid_tsa_validate(LidTowerSale*s,unsigned offer){
         }
         if(matches!=1){r299_note(15,33,matches);goto clean;}
         uintptr_t repository=s->product_get(d->product),vt,target;
-        if(repository!=s->floor->image+0xf8ac87c||!m195_read(&s->memory,repository,0,&vt,8)||vt!=s->floor->image+0x21470f0||
-           !m195_read(&s->memory,vt,0x10,&target,8)||target!=s->floor->image+0x123f050||
+        if(repository!=s->floor->image+0x27a4dc0||!m195_read(&s->memory,repository,0,&vt,8)||vt!=s->floor->image+0x2110e10||
+           !m195_read(&s->memory,vt,0x10,&target,8)||target!=s->floor->image+0x1227ed0||
            s->items_get(repository,&s->items,0,0)!=&s->items||!lid_tsa_array(&s->items)){r299_note(15,34,offer);goto clean;}
         matches=0;
         for(int i=0;i<s->items.count;i++){
@@ -111,7 +111,7 @@ static int lid_tsa_validate(LidTowerSale*s,unsigned offer){
         __builtin_memcpy(&item_vt,s->item,8);
         const unsigned offsets[5]={0x58,0x60,0x68,0x70,0x78};
         for(unsigned i=0;i<5;i++)__builtin_memcpy(&fields[i],s->item+offsets[i],4);
-        if(item_vt!=s->floor->image+0x2111280){r299_note(15,38,offer);goto clean;}
+        if(item_vt!=s->floor->image+0x20dd138){r299_note(15,38,offer);goto clean;}
         if(s->item[0xe8]!=1){r299_note(15,39,s->item[0xe8]);goto clean;}
         if(!lid_tuc_literal(&s->memory,(uintptr_t)s->item+8,d->item)){r299_note(15,40,offer);goto clean;}
         if(fields[0]!=(int32_t)d->kc){r299_note(15,41,(unsigned)fields[0]);goto clean;}

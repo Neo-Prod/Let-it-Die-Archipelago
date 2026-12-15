@@ -4,6 +4,7 @@
    file/network I/O or permanent polling. Game effects are explicit callbacks. */
 #include "material_admission_scope_r82.h"
 #include "death_wire.h"
+#include "material_identity.h"
 enum {R82_PASS=0,R82_MANAGED=1,R82_WAIT=2,R82_BLOCKED=-1};
 typedef struct R82Stamp {R15Context context;uint64_t epoch,revision,player;char floor[16],area[32];} R82Stamp;
 typedef struct R82Event {R82Stamp stamp;R81Sample sample;unsigned material;} R82Event;
@@ -49,7 +50,7 @@ static int r82_admit(R82Transaction*t,const R82Ops*o,int enabled,uint64_t caller
  read=r81_sample(&o->memory,o->manager,o->layout,&e.sample);
  if(read!=1){result=t->pending||read<0?r82_abort(t,o,0):R82_PASS;goto done;}
  e.material=o->supported(o->context,e.sample.item_id);
- if(!e.material||e.material>46){result=t->pending?r82_abort(t,o,&e.sample):R82_PASS;goto done;}
+ if(!e.material||e.material>R82_MATERIAL_COUNT){result=t->pending?r82_abort(t,o,&e.sample):R82_PASS;goto done;}
  if(!o->snapshot(o->context,&e.stamp)||!r82_stamp_valid(&e.stamp)||e.stamp.player!=receiver||
     !r82_admission_scope(&e.sample,caller,o->expected_caller,o->manager,receiver,linked_player,index,1,1,1,1)||
     !r82_actor(&o->memory,&e.sample)||!o->preflight(o->context,&e)||
@@ -72,7 +73,7 @@ static int r82_complete(R82Transaction*t,const R82Ops*o,int enabled){
  t->busy=1;read=r81_sample(&o->memory,o->manager,o->layout,&e.sample);
  if(read!=1){result=t->pending||read<0?r82_abort(t,o,0):R82_PASS;goto done;}
  e.material=o->supported(o->context,e.sample.item_id);
- if(!e.material||e.material>46){result=t->pending?r82_abort(t,o,&e.sample):R82_PASS;goto done;}
+ if(!e.material||e.material>R82_MATERIAL_COUNT){result=t->pending?r82_abort(t,o,&e.sample):R82_PASS;goto done;}
  if(!t->pending){result=r82_abort(t,o,&e.sample);goto done;}
  if(!enabled||!r82_same_sample(&t->pinned.sample,&e.sample)||e.material!=t->pinned.material||
     !o->snapshot(o->context,&e.stamp)||!r82_same_stamp(&t->pinned.stamp,&e.stamp)||

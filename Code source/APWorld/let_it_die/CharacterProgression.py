@@ -55,6 +55,7 @@ def _digest(value: Any) -> str:
 class CharacterConfig:
     # Each tuple is (starting value, increase per receipt, quantity cap).
     tracks: tuple[tuple[int, int, int], ...]
+    stat_gains: tuple[tuple[int, ...], ...]
     equipment_steps: int | None = None
     floor_policy: object | None = None
 
@@ -73,31 +74,44 @@ class CharacterConfig:
                 raise ReceiptError("Progressive target overflows native int32")
         if 1 + sum(track[2] for track in self.tracks) > INT_MAX:
             raise ReceiptError("Combined native character level overflows int32")
+        from .StatGains import normalize,KEYS,total
+        if type(self.stat_gains)is not tuple or len(self.stat_gains)!=6:raise ReceiptError('Six stat gain rows required')
+        expected=normalize(dict(zip(KEYS,self.stat_gains)))
+        if self.stat_gains!=tuple(tuple(expected[key])for key in KEYS):raise ReceiptError('Invalid direct stat gains')
+        for i in range(6):
+            start,step,cap=self.tracks[i]
+            if step!=0 or cap>44 or start+total(self.stat_gains[i],cap)>INT_MAX:raise ReceiptError('Invalid direct stat target')
 
     @classmethod
     def from_slot_data(cls, slot_data: Mapping[str, Any]) -> CharacterConfig:
         tracks = []
-        for _, starting, progressive in PROGRESSIVES:
+        for index,(_, starting, progressive) in enumerate(PROGRESSIVES):
             keys = (f"starting_{starting}", f"progressive_{progressive}_increase",
                     f"progressive_{progressive}_quantity")
             try:
-                tracks.append(tuple(_integer(slot_data[key], key) for key in keys))
+                tracks.append((_integer(slot_data[keys[0]],keys[0]),
+                    0 if index<6 else _integer(slot_data[keys[1]],keys[1]),
+                    _integer(slot_data[keys[2]],keys[2])))
             except KeyError as exc:
                 raise ReceiptError(f"Missing character configuration: {exc.args[0]}") from exc
         from .EquipmentProgression import steps_from_slot
         from .FloorProgression import from_slot_data as floor_from_slot
         floor = floor_from_slot(slot_data) if 'floor_progression' in slot_data else None
-        return cls(tuple(tracks), steps_from_slot(slot_data), floor)
+        from .StatGains import from_slot
+        return cls(tracks=tuple(tracks),stat_gains=from_slot(slot_data),
+                   equipment_steps=steps_from_slot(slot_data),floor_policy=floor)
 
     @property
     def fingerprint(self) -> str:
-        return _digest(self.tracks)
+        return _digest(dict(schema=1,stat_gains=self.stat_gains,tracks=self.tracks))
 
     def targets(self, counts: tuple[int, ...]) -> tuple[int, ...]:
         if len(counts) != 9:
             raise ReceiptError("Expected nine receipt counts")
-        return tuple(start + increase * min(_integer(count, "count"), cap)
-                     for count, (start, increase, cap) in zip(counts, self.tracks))
+        from .StatGains import total
+        return tuple(start + (total(self.stat_gains[i],min(_integer(count,'count'),cap))
+                     if i<6 else increase*min(_integer(count,'count'),cap))
+                     for i,(count,(start,increase,cap))in enumerate(zip(counts,self.tracks)))
 
     def native_levels(self, counts: tuple[int, ...]) -> tuple[int, ...]:
         """Pure layout conversion, not a write to the game's BodyLvl structure."""

@@ -58,6 +58,8 @@ ALL_OFFERS=_load()
 LOCATION_NAME_TO_ID={row.name:row.code for row in ALL_OFFERS}
 
 def offers(goal):
+    from .Hazama import core_goal
+    goal=core_goal(goal)
     integer(goal,10,40)
     if goal not in (10,20,30,40):raise ValueError('tower goal')
     return tuple(row for row in ALL_OFFERS if row.floor<=goal)

@@ -21,7 +21,7 @@ static uint32_t r114_thread(void*c){R114Drop*d=c;return d->ops.thread?d->ops.thr
 static void r114_plan(const R114Drop*d,R112DropPlan*p){*p=(R112DropPlan){d->slot.slot,d->slot.occupied,{d->slot.player,d->slot.array.data,(uint64_t)(unsigned)d->slot.array.num,(uint64_t)(unsigned)d->slot.array.max}};}
 static int r114_prepare(R114Drop*d,const R82Event*e,R112DropPlan*out){
  R114Drop candidate;R111DropSignature signature;uint64_t target;int ok=0;
- if(!d||!e||!out||d->busy||d->fault||d->receipt.invoked||d->done||!r82_stamp_valid(&e->stamp)||e->material<1||e->material>46)return 0;
+ if(!d||!e||!out||d->busy||d->fault||d->receipt.invoked||d->done||!r82_stamp_valid(&e->stamp)||e->material<1||e->material>R82_MATERIAL_COUNT)return 0;
  d->busy=1;
  if(d->prepared){if(!r114_same_event(e,&d->event)||!r114_current(d,0)||!r113_unchanged(&d->ops.memory,&d->slot))goto done;r114_plan(d,out);ok=1;goto done;}
  candidate=*d;candidate.event=*e;
