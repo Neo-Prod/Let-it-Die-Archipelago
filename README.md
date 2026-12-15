@@ -48,7 +48,7 @@ Only the `Archipelago` folder, `dinput8.dll`, `let_it_die.apworld` and `LetItDie
 
 The YAML includes all options with default values. `manifest.json` and `SHA256SUMS.txt` are optional integrity information, not game requirements. No saves, logs or personal connection details are included.
 
-## Six goals
+## Seven goals
 
 Choose the boss that ends your run:
 
@@ -58,6 +58,7 @@ Choose the boss that ends your run:
 - Taro Gunkanyama
 - TengokuFloor 51
 - Tengokumon Floor 101 - 151 - 201 - 251 - 301 - 351 - 401 - 451
+- TDM : Bronze, Silver, Gold, Platinium, Diamond
 
 Checks above your chosen goal's floor are excluded from the run.
 
@@ -103,8 +104,9 @@ An optional **Screamer pity** setting guarantees a check after `ceil(100 / check
 
 - **Chest Sanity** red, silver, and gold chests, for each **10-floor bands**.
 - **Material Sanity** copper, aluminium, iron, oil, wood, cloth and faction metals.
-- **ShopSanity**
-- **MasterySanity**
+- **Shop Sanity**
+- **Mastery Sanity**
+- **TDM Sanity**
 
 ## AI Disclosure
 
